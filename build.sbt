@@ -13,6 +13,14 @@ def adopt(version: String): JavaSpec = JavaSpec(JavaSpec.Distribution.Adopt, ver
 
 ThisBuild / githubWorkflowJavaVersions := Seq(adopt("8"), adopt("11"), adopt("17"))
 ThisBuild / githubWorkflowArtifactUpload := false
+ThisBuild / githubWorkflowBuild := Seq(
+  WorkflowStep.Sbt(List("coverage", "test", "coverageAggregate"), name = Some("Build project")),
+  WorkflowStep.Use(
+    UseRef.Public("codecov", "codecov-action", "v4"),
+    name = Some("Upload coverage to Codecov"),
+    params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
+  )
+)
 ThisBuild / githubWorkflowAddedJobs ++= Seq(
   WorkflowJob(
     "formatting",
@@ -48,6 +56,8 @@ lazy val core = (project in file("./modules/core"))
     name := "testcontainers-scala-kafka-utils-core",
     (publish / skip) := false,
     Release.settings,
+    coverageMinimumStmtTotal := 80,
+    coverageFailOnMinimum := true,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 

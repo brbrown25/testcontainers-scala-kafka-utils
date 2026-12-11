@@ -80,7 +80,7 @@ trait UnsafeProducerOps extends ProducerOps {
     keySerializer: Serializer[IO, K],
     valueSerializer: Serializer[IO, V],
     runtime: unsafe.IORuntime
-  ): T = withProducer[IO, K, V, T](body).unsafeRunSync()
+  ): T = withProducer[IO, K, V, T](producer => IO(body(producer))).unsafeRunSync()
 }
 
 trait ProducerOps {
@@ -181,7 +181,7 @@ trait ProducerOps {
    * @tparam T
    * @return
    */
-  def withProducer[F[_]: Async, K, V, T](body: KafkaProducer.Metrics[F, K, V] => T)(
+  def withProducer[F[_]: Async, K, V, T](body: KafkaProducer.Metrics[F, K, V] => F[T])(
     implicit config: C,
     keySerializer: Serializer[F, K],
     valueSerializer: Serializer[F, V]
@@ -190,7 +190,7 @@ trait ProducerOps {
       keySerializer = keySerializer,
       valueSerializer = valueSerializer
     ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
-    KafkaProducer.stream(settings).map(body).compile.lastOrError
+    KafkaProducer.stream(settings).evalMap(body).compile.lastOrError
   }
 
   /**

@@ -44,5 +44,5 @@ object Dependencies {
     munitScalaCheck,
     testcontainersKafka,
     testcontainersMunit
-  ).map(_ % "test,it")
+  ).map(_ % "test")
 }
