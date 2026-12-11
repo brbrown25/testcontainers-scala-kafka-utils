@@ -1,0 +1,151 @@
+package com.bbrownsound.kafka
+
+import cats.effect.IO
+import cats.implicits._
+import com.dimafeng.testcontainers.KafkaContainer
+import com.dimafeng.testcontainers.munit.TestContainerForAll
+import munit.CatsEffectSuite
+import org.apache.kafka.clients.consumer.ConsumerConfig
+
+import scala.concurrent.duration._
+
+import java.util.UUID
+
+import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.ops.UnsafeTestContainersKafka
+
+class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
+  override val containerDef: KafkaContainer.Def = KafkaContainer.Def()
+
+  private def newTopic(): String = s"consumer-ops-${UUID.randomUUID()}"
+
+  test("consumeFirstStringMessageFrom returns the first message published to the topic") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "first")
+        received <- TestContainersKafka.consumeFirstStringMessageFrom[IO](topic)
+      } yield assertEquals(received, "first")
+    }
+  }
+
+  test("consumeNumberStringMessagesFrom returns every one of the N published messages, not just the last") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      val messages = List("one", "two", "three")
+      for {
+        _ <- messages.traverse_(TestContainersKafka.publishStringMessageToKafka[IO](topic, _))
+        received <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, messages.size)
+      } yield assertEquals(received.sorted, messages.sorted)
+    }
+  }
+
+  test("consumeFirstMessageFrom and consumeFirstKeyedMessageFrom read the same published message") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      for {
+        _ <- TestContainersKafka.publishToKafka[IO, String, String](topic, "key", "value")
+        value <- TestContainersKafka.consumeFirstMessageFrom[IO, String](topic)
+        keyed <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
+      } yield {
+        assertEquals(value, "value")
+        assertEquals(keyed, ("key", "value"))
+      }
+    }
+  }
+
+  test("consumeNumberMessagesFrom and consumeNumberKeyedMessagesFrom return every published message") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      val messages = List("k1" -> "v1", "k2" -> "v2", "k3" -> "v3")
+      for {
+        _ <- TestContainersKafka.publishToKafka[IO, String, String](topic, messages)
+        values <- TestContainersKafka.consumeNumberMessagesFrom[IO, String](topic, messages.size)
+        keyed <- TestContainersKafka.consumeNumberKeyedMessagesFrom[IO, String, String](topic, messages.size)
+      } yield {
+        assertEquals(values.sorted, messages.map(_._2).sorted)
+        assertEquals(keyed.sortBy(_._1), messages.sortBy(_._1))
+      }
+    }
+  }
+
+  test("consumeNumberMessagesFromTopics and consumeNumberKeyedMessagesFromTopics aggregate across topics") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topicA = newTopic()
+      val topicB = newTopic()
+      for {
+        _ <- TestContainersKafka.publishToKafka[IO, String, String](topicA, "a-key", "a-value")
+        _ <- TestContainersKafka.publishToKafka[IO, String, String](topicB, "b-key", "b-value")
+        byTopic <- TestContainersKafka.consumeNumberMessagesFromTopics[IO, String](Set(topicA, topicB), 2)
+        keyedByTopic <- TestContainersKafka.consumeNumberKeyedMessagesFromTopics[IO, String, String](Set(topicA, topicB), 2)
+      } yield {
+        assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
+        assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
+        assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
+        assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
+      }
+    }
+  }
+
+  test("consumeNumberStringMessagesFrom does not hang past its timeout when fewer than N messages are published") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "only-one")
+        received <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number = 2, timeout = 2.seconds)
+      } yield assertEquals(received, List("only-one"))
+    }
+  }
+
+  test("autoCommit = true commits offsets so a second read with the same group only sees newly published messages") {
+    withContainers { kafka =>
+      val groupId = s"consumer-ops-autocommit-${UUID.randomUUID()}"
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(
+        kafka.bootstrapServers,
+        customConsumerProperties = Map(ConsumerConfig.GROUP_ID_CONFIG -> groupId)
+      )
+      val topic = newTopic()
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "first-batch")
+        firstRead <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true)
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "second-batch")
+        secondRead <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true)
+      } yield {
+        assertEquals(firstRead, List("first-batch"))
+        assertEquals(secondRead, List("second-batch"))
+      }
+    }
+  }
+
+  test("unsafeConsumeFirstStringMessageFrom / unsafeConsumeNumberStringMessagesFrom read what was published") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic = newTopic()
+      UnsafeTestContainersKafka.unsafePublishStringMessageToKafka(topic, "only-one")
+      assertEquals(UnsafeTestContainersKafka.unsafeConsumeFirstStringMessageFrom(topic), "only-one")
+      assertEquals(UnsafeTestContainersKafka.unsafeConsumeNumberStringMessagesFrom(topic, 1), List("only-one"))
+    }
+  }
+
+  test("unsafeConsumeNumberMessagesFromTopics / unsafeConsumeNumberKeyedMessagesFromTopics aggregate across topics") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topicA = newTopic()
+      val topicB = newTopic()
+      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topicA, "a-key", "a-value")
+      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topicB, "b-key", "b-value")
+      val byTopic = UnsafeTestContainersKafka.unsafeConsumeNumberMessagesFromTopics[String](Set(topicA, topicB), 2)
+      val keyedByTopic = UnsafeTestContainersKafka.unsafeConsumeNumberKeyedMessagesFromTopics[String, String](Set(topicA, topicB), 2)
+      assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
+      assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
+      assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
+      assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
+    }
+  }
+}
