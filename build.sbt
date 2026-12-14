@@ -45,28 +45,27 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
   Seq(
-    RefPredicate.StartsWith(Ref.Tag("*")),
+    RefPredicate.StartsWith(Ref.Tag("v")),
     RefPredicate.Contains(Ref.Branch("master")),
     RefPredicate.Contains(Ref.Branch("main"))
   )
 
-// ThisBuild / githubWorkflowPublish := Seq(
-//   WorkflowStep.Sbt(
-//     List("ci-release"),
-//     env = Map(
-//       "PGP_PASSPHRASE" -> "${{ secrets.PGP_PASSPHRASE }}",
-//       "PGP_SECRET" -> "${{ secrets.PGP_SECRET }}",
-//       "SONATYPE_PASSWORD" -> "${{ secrets.SONATYPE_PASSWORD }}",
-//       "SONATYPE_USERNAME" -> "${{ secrets.SONATYPE_USERNAME }}"
-//     )
-//   )
-// )
+ThisBuild / githubWorkflowPublish := Seq(
+  WorkflowStep.Sbt(
+    List("ci-release"),
+    env = Map(
+      "PGP_PASSPHRASE"    -> "${{ secrets.PGP_PASSPHRASE }}",
+      "PGP_SECRET"        -> "${{ secrets.PGP_SECRET }}",
+      "SONATYPE_PASSWORD" -> "${{ secrets.SONATYPE_PASSWORD }}",
+      "SONATYPE_USERNAME" -> "${{ secrets.SONATYPE_USERNAME }}"
+    )
+  )
+)
 
 lazy val core = (project in file("./modules/core"))
   .settings(
     name := "testcontainers-scala-kafka-utils-core",
     (publish / skip) := false,
-    Release.settings,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
