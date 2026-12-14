@@ -17,6 +17,12 @@ ThisBuild / githubWorkflowJobSetup ++= Seq(
 )
 ThisBuild / githubWorkflowArtifactUpload := false
 ThisBuild / githubWorkflowBuild := Seq(
+  // Works around testcontainers/testcontainers-java#11212: Docker raised its minimum accepted
+  // API version, and this project's 2022-era testcontainers dependency defaults to an old one.
+  WorkflowStep.Run(
+    List("echo 'api.version=1.44' > ~/.docker-java.properties"),
+    name = Some("Work around Docker's raised minimum API version (testcontainers-java#11212)")
+  ),
   WorkflowStep.Sbt(List("coverage", "test", "coverageAggregate"), name = Some("Build project")),
   WorkflowStep.Use(
     UseRef.Public("codecov", "codecov-action", "v4"),

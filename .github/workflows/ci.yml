@@ -64,6 +64,9 @@ jobs:
       - name: Check that workflows are up to date
         run: sbt '++ ${{ matrix.scala }}' githubWorkflowCheck
 
+      - name: 'Work around Docker''s raised minimum API version (testcontainers-java#11212)'
+        run: echo 'api.version=1.44' > ~/.docker-java.properties
+
       - name: Build project
         run: sbt '++ ${{ matrix.scala }}' coverage test coverageAggregate
 
