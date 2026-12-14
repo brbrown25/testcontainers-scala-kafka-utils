@@ -9,7 +9,8 @@ import java.util.UUID
 import com.bbrownsound.kafka.TestContainersKafkaConfig
 import com.bbrownsound.kafka.zio.ops.ZioTestContainersKafka
 
-/** Mirrors core's AdminOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
+/**
+ * Mirrors core's AdminOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
  * of cats-effect's `unsafeRunSync`.
  */
 class AdminOpsSpec extends munit.FunSuite with TestContainerForAll {

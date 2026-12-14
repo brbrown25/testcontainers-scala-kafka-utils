@@ -11,7 +11,8 @@ import java.util.UUID
 import com.bbrownsound.kafka.TestContainersKafkaConfig
 import com.bbrownsound.kafka.zio.ops.ZioTestContainersKafka
 
-/** Mirrors core's ProducerOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
+/**
+ * Mirrors core's ProducerOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
  * of cats-effect's `unsafeRunSync`.
  */
 class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
@@ -64,7 +65,7 @@ class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                      = ProducerRecord(topic, "key", "value")
+      val record                                     = ProducerRecord(topic, "key", "value")
       val received = run(for {
         _        <- ZioTestContainersKafka.publishToKafka(record)
         received <- ZioTestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
@@ -77,7 +78,7 @@ class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                      = ProducerRecord(topic, "key", "value")
+      val record                                     = ProducerRecord(topic, "key", "value")
       val received = run(for {
         _ <- ZIO.scoped {
                ZioTestContainersKafka

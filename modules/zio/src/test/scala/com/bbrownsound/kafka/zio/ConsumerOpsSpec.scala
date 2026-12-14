@@ -14,7 +14,8 @@ import java.util.concurrent.TimeUnit.SECONDS
 import com.bbrownsound.kafka.TestContainersKafkaConfig
 import com.bbrownsound.kafka.zio.ops.ZioTestContainersKafka
 
-/** Mirrors core's ConsumerOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
+/**
+ * Mirrors core's ConsumerOpsSpec; the only difference is the run boundary: ZIO's `Runtime` instead
  * of cats-effect's `unsafeRunSync`.
  */
 class ConsumerOpsSpec extends munit.FunSuite with TestContainerForAll {
@@ -41,7 +42,7 @@ class ConsumerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val messages                                    = List("one", "two", "three")
+      val messages                                   = List("one", "two", "three")
       val received = run(for {
         _        <- ZIO.foreachDiscard(messages)(ZioTestContainersKafka.publishStringMessageToKafka(topic, _))
         received <- ZioTestContainersKafka.consumeNumberStringMessagesFrom(topic, messages.size)
@@ -68,7 +69,7 @@ class ConsumerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val messages                                    = List("k1" -> "v1", "k2" -> "v2", "k3" -> "v3")
+      val messages                                   = List("k1" -> "v1", "k2" -> "v2", "k3" -> "v3")
       val (values, keyed) = run(for {
         _      <- ZioTestContainersKafka.publishToKafka(topic, messages)
         values <- ZioTestContainersKafka.consumeNumberMessagesFrom[String](topic, messages.size)

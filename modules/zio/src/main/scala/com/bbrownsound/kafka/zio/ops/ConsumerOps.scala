@@ -12,13 +12,15 @@ import java.util.concurrent.TimeUnit.SECONDS
 import com.bbrownsound.kafka.ops.TestContainersKafka
 import com.bbrownsound.kafka.types._
 
-/** A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ops.ConsumerOps]], specialized to ZIO's `Task`.
+/**
+ * A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ops.ConsumerOps]], specialized to ZIO's `Task`.
  * `zio.interop.catz._` supplies the `cats.effect.Async[Task]` instance core's `F[_]: Async` ops need,
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait ConsumerOps {
 
-  /** `zio._` brings its own `Int#seconds` extension into scope, which conflicts with
+  /**
+   * `zio._` brings its own `Int#seconds` extension into scope, which conflicts with
    * `scala.concurrent.duration`'s; default parameters below use this constant instead of the
    * `5.seconds` sugar to avoid that ambiguity.
    */
@@ -97,8 +99,12 @@ trait ConsumerOps {
   ): Task[Map[String, List[(K, V)]]] =
     TestContainersKafka.consumeNumberKeyedMessagesFromTopics[Task, K, V](topics, number, autoCommit, timeout)
 
-  /** The consumer as a scoped resource: its release is registered as a `Scope` finalizer instead of
-   * threading an `fs2.Stream`/cats `Resource` through calling code.
+  /**
+   * The consumer as a scoped resource: its release is registered as a `Scope` finalizer instead of
+   * threading an `fs2.Stream`/cats `Resource` through calling code. This replaces core's
+   * callback-style `withConsumer` by design -- `ZIO.scoped { consumer.flatMap(...) }` is the
+   * idiomatic ZIO shape for "run this with a resource", so there's no forward of `withConsumer`
+   * itself here.
    */
   def consumer[K, V](
     implicit config: C,
