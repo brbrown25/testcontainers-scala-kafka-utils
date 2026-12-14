@@ -12,6 +12,9 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 def adopt(version: String): JavaSpec = JavaSpec(JavaSpec.Distribution.Adopt, version)
 
 ThisBuild / githubWorkflowJavaVersions := Seq(adopt("8"), adopt("11"), adopt("17"))
+ThisBuild / githubWorkflowJobSetup ++= Seq(
+  WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt"))
+)
 ThisBuild / githubWorkflowArtifactUpload := false
 ThisBuild / githubWorkflowBuild := Seq(
   WorkflowStep.Sbt(List("coverage", "test", "coverageAggregate"), name = Some("Build project")),
