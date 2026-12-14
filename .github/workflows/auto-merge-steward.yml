@@ -21,6 +21,7 @@ permissions:
 jobs:
   auto-merge:
     if: >
+      !github.event.pull_request.draft &&
       github.event.pull_request.user.login == 'scala-steward' &&
       startsWith(github.event.pull_request.head.ref, 'update/')
     runs-on: ubuntu-latest
