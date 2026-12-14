@@ -12,7 +12,24 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 def adopt(version: String): JavaSpec = JavaSpec(JavaSpec.Distribution.Adopt, version)
 
 ThisBuild / githubWorkflowJavaVersions := Seq(adopt("8"), adopt("11"), adopt("17"))
+ThisBuild / githubWorkflowJobSetup ++= Seq(
+  WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt"))
+)
 ThisBuild / githubWorkflowArtifactUpload := false
+ThisBuild / githubWorkflowBuild := Seq(
+  // Works around testcontainers/testcontainers-java#11212: Docker raised its minimum accepted
+  // API version, and this project's 2022-era testcontainers dependency defaults to an old one.
+  WorkflowStep.Run(
+    List("echo 'api.version=1.44' > ~/.docker-java.properties"),
+    name = Some("Work around Docker's raised minimum API version (testcontainers-java#11212)")
+  ),
+  WorkflowStep.Sbt(List("coverage", "test", "coverageAggregate"), name = Some("Build project")),
+  WorkflowStep.Use(
+    UseRef.Public("codecov", "codecov-action", "v4"),
+    name = Some("Upload coverage to Codecov"),
+    params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
+  )
+)
 ThisBuild / githubWorkflowAddedJobs ++= Seq(
   WorkflowJob(
     "formatting",
@@ -21,7 +38,9 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
       // do to some quirks with scalafix and scala3 use scala 2.13 for the formatting
       WorkflowStep
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
-    )
+    ),
+    scalas = List(Scala213),
+    javas = List(adopt("8"))
   )
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
@@ -48,6 +67,8 @@ lazy val core = (project in file("./modules/core"))
     name := "testcontainers-scala-kafka-utils-core",
     (publish / skip) := false,
     Release.settings,
+    coverageMinimumStmtTotal := 80,
+    coverageFailOnMinimum := true,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 

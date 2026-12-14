@@ -61,8 +61,8 @@ trait AdminOps {
   def deleteTopics[F[_]: Async](topics: List[String])(implicit config: C): F[Unit] =
     withAdminClient((adminClient: KafkaAdminClient[F]) => adminClient.deleteTopics(topics))
 
-  protected def withAdminClient[F[_]: Async, T](
-    body: KafkaAdminClient[F] => T
+  def withAdminClient[F[_]: Async, T](
+    body: KafkaAdminClient[F] => F[T]
   )(implicit config: C): F[T] =
-    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).map(body).compile.lastOrError
+    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).evalMap(body).compile.lastOrError
 }
