@@ -21,9 +21,9 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("createCustomTopic creates a topic visible to the admin client") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic = newTopic()
+      val topic                                      = newTopic()
       for {
-        _ <- TestContainersKafka.createCustomTopic[IO](topic, partitions = 3)
+        _     <- TestContainersKafka.createCustomTopic[IO](topic, partitions = 3)
         names <- listTopicNames
       } yield assert(names.contains(topic), s"$names did not contain $topic")
     }
@@ -32,9 +32,9 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("createCustomTopics creates every requested topic") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topics = List(newTopic(), newTopic())
+      val topics                                     = List(newTopic(), newTopic())
       for {
-        _ <- TestContainersKafka.createCustomTopics[IO](topics)
+        _     <- TestContainersKafka.createCustomTopics[IO](topics)
         names <- listTopicNames
       } yield assert(topics.forall(names.contains), s"$names did not contain all of $topics")
     }
@@ -43,10 +43,10 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("deleteTopic removes a previously created topic") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic = newTopic()
+      val topic                                      = newTopic()
       for {
-        _ <- TestContainersKafka.createCustomTopic[IO](topic)
-        _ <- TestContainersKafka.deleteTopic[IO](topic)
+        _     <- TestContainersKafka.createCustomTopic[IO](topic)
+        _     <- TestContainersKafka.deleteTopic[IO](topic)
         names <- listTopicNames
       } yield assert(!names.contains(topic), s"$names still contained $topic")
     }
@@ -55,10 +55,10 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("deleteTopics removes every requested topic") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topics = List(newTopic(), newTopic())
+      val topics                                     = List(newTopic(), newTopic())
       for {
-        _ <- TestContainersKafka.createCustomTopics[IO](topics)
-        _ <- TestContainersKafka.deleteTopics[IO](topics)
+        _     <- TestContainersKafka.createCustomTopics[IO](topics)
+        _     <- TestContainersKafka.deleteTopics[IO](topics)
         names <- listTopicNames
       } yield assert(!topics.exists(names.contains), s"$names still contained some of $topics")
     }
@@ -67,7 +67,7 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("unsafeCreateCustomTopic / unsafeDeleteTopic round-trip via the blocking entry point") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic = newTopic()
+      val topic                                      = newTopic()
 
       UnsafeTestContainersKafka.unsafeCreateCustomTopic(topic)
       val afterCreate = listTopicNames.unsafeRunSync()
@@ -82,7 +82,7 @@ class AdminOpsSpec extends CatsEffectSuite with TestContainerForAll {
   test("unsafeCreateCustomTopics / unsafeDeleteTopics round-trip via the blocking entry point") {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topics = List(newTopic(), newTopic())
+      val topics                                     = List(newTopic(), newTopic())
 
       UnsafeTestContainersKafka.unsafeCreateCustomTopics(topics)
       val afterCreate = listTopicNames.unsafeRunSync()
