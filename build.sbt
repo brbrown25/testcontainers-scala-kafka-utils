@@ -40,7 +40,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
     ),
     scalas = List(Scala213),
-    javas = List(adopt("8"))
+    javas = List(adopt("11")) // zio requires JDK 11+
   )
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=

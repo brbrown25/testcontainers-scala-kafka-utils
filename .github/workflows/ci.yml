@@ -131,7 +131,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         scala: [2.13.18]
-        java: [adopt-hotspot@8]
+        java: [adopt-hotspot@11]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout current branch (full)
