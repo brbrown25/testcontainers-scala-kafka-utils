@@ -32,7 +32,9 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
       // do to some quirks with scalafix and scala3 use scala 2.13 for the formatting
       WorkflowStep
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
-    )
+    ),
+    scalas = List(Scala213),
+    javas = List(adopt("8"))
   )
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
