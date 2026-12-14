@@ -45,7 +45,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
   Seq(
-    RefPredicate.StartsWith(Ref.Tag("*")),
+    RefPredicate.StartsWith(Ref.Tag("v")),
     RefPredicate.Contains(Ref.Branch("master")),
     RefPredicate.Contains(Ref.Branch("main"))
   )
