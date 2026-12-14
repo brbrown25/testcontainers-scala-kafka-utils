@@ -12,7 +12,8 @@ import java.util.UUID
 import com.bbrownsound.kafka.TestContainersKafkaConfig
 import com.bbrownsound.kafka.kyo.ops.KyoTestContainersKafka
 
-/** Mirrors core's ProducerOpsSpec; the only difference is the run boundary: Kyo's `Cats.run` +
+/**
+ * Mirrors core's ProducerOpsSpec; the only difference is the run boundary: Kyo's `Cats.run` +
  * `unsafeRunSync`, instead of cats-effect's `unsafeRunSync` directly.
  */
 class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
@@ -64,7 +65,7 @@ class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                      = ProducerRecord(topic, "key", "value")
+      val record                                     = ProducerRecord(topic, "key", "value")
       val received = run(for {
         _        <- KyoTestContainersKafka.publishToKafka(record)
         received <- KyoTestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
@@ -77,7 +78,7 @@ class ProducerOpsSpec extends munit.FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                      = ProducerRecord(topic, "key", "value")
+      val record                                     = ProducerRecord(topic, "key", "value")
       val received = run(for {
         _ <- KyoTestContainersKafka.withProducer[String, String, Unit] { producer =>
                Cats.get(producer.produce(ProducerRecords.one(record)).flatten).map(_ => ())

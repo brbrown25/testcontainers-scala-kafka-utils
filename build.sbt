@@ -1,7 +1,11 @@
 lazy val Scala212 = "2.12.17"
 lazy val Scala213 = "2.13.10"
-lazy val Scala3 =
-  "3.8.4" // kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4; TASTy is backward- but not forward-compatible, so the reader can't be older
+lazy val Scala3   = "3.2.2"
+// kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4 (TASTy is backward- but not
+// forward-compatible, so the reader can't be older), and that compiler's bridge needs JDK 17+
+// to even run -- kept separate from Scala3 so it doesn't force every other project's JDK 8/11
+// matrix cells to also require JDK 17.
+lazy val KyoScala3        = "3.8.4"
 lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 
 ThisBuild / organization := "com.bbrownsound"
@@ -63,9 +67,9 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
       ),
       // scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
       // Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
-      WorkflowStep.Run(List(s"sbt ++$Scala3 kyo/scalafmtCheckAll"), name = Some("Check formatting")),
+      WorkflowStep.Run(List(s"sbt ++$KyoScala3 kyo/scalafmtCheckAll"), name = Some("Check formatting")),
       WorkflowStep.Run(
-        List(s"sbt ++$Scala3 kyo/coverage kyo/test kyo/coverageAggregate"),
+        List(s"sbt ++$KyoScala3 coverage kyo/test kyo/coverageAggregate"),
         name = Some("Build project")
       ),
       WorkflowStep.Use(
@@ -74,7 +78,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
       )
     ),
-    scalas = List(Scala3),
+    scalas = List(KyoScala3),
     javas = List(JavaSpec(JavaSpec.Distribution.Temurin, "25"))
   )
 )
@@ -103,6 +107,14 @@ lazy val core = (project in file("./modules/core"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
+    // Adds KyoScala3 on top of the regular matrix's allCrossVersions (not the other way
+    // around) so `sbt ++3.8.4 kyo/...` (the "kyo" CI job, and kyo's own crossScalaVersions
+    // below) cross-builds core under exactly the Scala version kyo needs, instead of silently
+    // falling back to the default Scala3 (whose older compiler can't even read JDK 25's
+    // classfiles, which the kyo job's JDK is pinned to). This doesn't touch the regular build
+    // matrix: that's driven by `ThisBuild / crossScalaVersions` (allCrossVersions) above, a
+    // separate, more specific setting of the same key scoped to ThisBuild instead of core.
+    crossScalaVersions += KyoScala3,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
@@ -111,10 +123,12 @@ lazy val kyo = (project in file("./modules/kyo"))
   .settings(
     name := "testcontainers-scala-kafka-utils-kyo",
     (publish / skip) := false,
-    // kyo-core only publishes for Scala 3, so this depends on core being built under Scala 3 too
-    // (invoke with `sbt ++3.3.9 kyo/...`, same as the "kyo" custom CI job above) -- core's own
-    // crossScalaVersions already includes Scala 3, nothing special needed there.
-    crossScalaVersions := Seq(Scala3),
+    // kyo-core only publishes for Scala 3, and specifically needs KyoScala3 (see its
+    // definition above) -- invoke with `sbt ++3.8.4 kyo/...`, same as the "kyo" custom CI job.
+    // `++` sets scalaVersion for the whole session (including core, which kyo depends on), so
+    // core gets rebuilt fresh under 3.8.4 within that isolated invocation; the main build
+    // matrix's separate job runs (Scala3 = 3.2.2) are unaffected.
+    crossScalaVersions := Seq(KyoScala3),
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
     libraryDependencies ++= (Dependencies.kyoDeps ++ Dependencies.testDeps)

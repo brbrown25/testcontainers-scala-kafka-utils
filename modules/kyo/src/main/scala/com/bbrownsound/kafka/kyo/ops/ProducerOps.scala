@@ -9,12 +9,15 @@ import kyo.*
 import com.bbrownsound.kafka.ops.TestContainersKafka
 import com.bbrownsound.kafka.types.*
 
-/** A direct-style forward of [[com.bbrownsound.kafka.ops.ProducerOps]]: every method calls core's
+/**
+ * A direct-style forward of [[com.bbrownsound.kafka.ops.ProducerOps]]: every method calls core's
  * `F[_]: Async` ops instantiated at `cats.effect.IO`, then lifts the resulting `IO[A]` into Kyo's
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait ProducerOps {
-  def publishStringMessageToKafka(topic: String, message: String)(implicit config: C): Unit < (Abort[Throwable] & Async) =
+  def publishStringMessageToKafka(topic: String, message: String)(
+    implicit config: C
+  ): Unit < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.publishStringMessageToKafka[IO](topic, message))
 
   def publishToKafka[K, V](topic: String, key: K, message: V)(
@@ -36,7 +39,8 @@ trait ProducerOps {
   ): Unit < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.publishToKafka[IO, K, V](topic, messages))
 
-  /** Run `body` with the producer; the Kyo->IO run boundary is crossed only here, at the edge of
+  /**
+   * Run `body` with the producer; the Kyo->IO run boundary is crossed only here, at the edge of
    * this call, same as core's `Unsafe*` trait crosses to `IO` only once per call.
    */
   def withProducer[K, V, T](body: KafkaProducer.Metrics[IO, K, V] => T < (Abort[Throwable] & Async))(

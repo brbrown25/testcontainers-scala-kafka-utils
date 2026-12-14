@@ -10,7 +10,8 @@ import java.util.UUID
 import com.bbrownsound.kafka.TestContainersKafkaConfig
 import com.bbrownsound.kafka.kyo.ops.KyoTestContainersKafka
 
-/** Mirrors core's AdminOpsSpec; the only difference is the run boundary: Kyo's own `Cats.run`
+/**
+ * Mirrors core's AdminOpsSpec; the only difference is the run boundary: Kyo's own `Cats.run`
  * (lowering back to `cats.effect.IO`, same bridge every op already uses) + `unsafeRunSync`,
  * instead of cats-effect's `unsafeRunSync` directly.
  */
