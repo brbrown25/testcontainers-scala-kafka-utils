@@ -68,6 +68,10 @@ lazy val core = (project in file("./modules/core"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
+    // sbt-scoverage's own default and its hardcoded per-version fallback table don't cover our
+    // exact Scala212/Scala213 patch releases, so no scalac-scoverage-plugin build exists for
+    // either at that default. 2.5.0 is the newest release confirmed published for both.
+    coverageScalacPluginVersion := "2.5.0",
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
@@ -78,6 +82,7 @@ lazy val zio = (project in file("./modules/zio"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
+    coverageScalacPluginVersion := "2.5.0", // see core's settings above
     libraryDependencies ++= (Dependencies.zioDeps ++ Dependencies.testDeps)
   )
 
@@ -85,7 +90,8 @@ lazy val root = project
   .in(file("."))
   .settings(
     name := "testcontainers-scala-kafka-utils",
-    (publish / skip) := true
+    (publish / skip) := true,
+    coverageScalacPluginVersion := "2.5.0" // see core's settings above
   )
   .aggregate(core, zio)
 
