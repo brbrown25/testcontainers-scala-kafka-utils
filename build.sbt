@@ -23,14 +23,43 @@ ThisBuild / githubWorkflowBuild := Seq(
     List("echo 'api.version=1.44' > ~/.docker-java.properties"),
     name = Some("Work around Docker's raised minimum API version (testcontainers-java#11212)")
   ),
-  WorkflowStep.Sbt(List("coverage", "test", "coverageAggregate"), name = Some("Build project")),
+  WorkflowStep.Sbt(
+    List("coverage", "core/test", "core/coverageAggregate"),
+    name = Some("Build project")
+  ),
   WorkflowStep.Use(
     UseRef.Public("codecov", "codecov-action", "v4"),
     name = Some("Upload coverage to Codecov"),
     params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
   )
 )
+// zio's own classfiles need JDK 17 to even load (confirmed empirically: a JDK 11 run throws
+// UnsupportedClassVersionError loading zio.internal.MutableQueueFieldsPadding, class file
+// version 61 -- zio ships some classes at a newer bytecode target than others), so it's not
+// part of the regular 8/11/17 matrix above (which only tests `core` now, see githubWorkflowBuild)
+// -- it gets its own job here, pinned to JDK 17, across the same Scala cross-versions as core.
 ThisBuild / githubWorkflowAddedJobs ++= Seq(
+  WorkflowJob(
+    "zio",
+    "Build and Test (ZIO)",
+    githubWorkflowJobSetup.value.toList ::: List(
+      WorkflowStep.Run(
+        List("echo 'api.version=1.44' > ~/.docker-java.properties"),
+        name = Some("Work around Docker's raised minimum API version (testcontainers-java#11212)")
+      ),
+      WorkflowStep.Run(
+        List("sbt '++ ${{ matrix.scala }}' coverage zio/test zio/coverageAggregate"),
+        name = Some("Build project")
+      ),
+      WorkflowStep.Use(
+        UseRef.Public("codecov", "codecov-action", "v4"),
+        name = Some("Upload coverage to Codecov"),
+        params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
+      )
+    ),
+    scalas = allCrossVersions.toList,
+    javas = List(adopt("17"))
+  ),
   WorkflowJob(
     "formatting",
     "Check formatting",
@@ -40,7 +69,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
     ),
     scalas = List(Scala213),
-    javas = List(adopt("11")) // zio requires JDK 11+
+    javas = List(adopt("17")) // zio's classfiles need JDK 17+ to load, see the "zio" job above
   )
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
