@@ -1,6 +1,7 @@
-lazy val Scala212         = "2.12.17"
-lazy val Scala213         = "2.13.10"
-lazy val Scala3           = "3.2.2"
+lazy val Scala212 = "2.12.17"
+lazy val Scala213 = "2.13.10"
+lazy val Scala3 =
+  "3.8.4" // kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4; TASTy is backward- but not forward-compatible, so the reader can't be older
 lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 
 ThisBuild / organization := "com.bbrownsound"
@@ -41,6 +42,40 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
     ),
     scalas = List(Scala213),
     javas = List(adopt("8"))
+  ),
+  // kyo-core only publishes for Scala 3 and requires JDK 25+ at runtime (its classfiles target
+  // class file version 69), so it can't share root's cross-built matrix (every other project
+  // only needs JDK 8/11/17) -- it gets its own job, on its own JDK.
+  WorkflowJob(
+    "kyo",
+    "Build and Test (Kyo)",
+    List(
+      WorkflowStep.Checkout,
+      WorkflowStep.Use(
+        UseRef.Public("actions", "setup-java", "v4"),
+        name = Some("Setup Java (temurin@25)"),
+        params = Map("distribution" -> "temurin", "java-version" -> "25", "cache" -> "sbt")
+      ),
+      WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt")),
+      WorkflowStep.Run(
+        List("echo 'api.version=1.44' > ~/.docker-java.properties"),
+        name = Some("Work around Docker's raised minimum API version (testcontainers-java#11212)")
+      ),
+      // scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
+      // Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
+      WorkflowStep.Run(List(s"sbt ++$Scala3 kyo/scalafmtCheckAll"), name = Some("Check formatting")),
+      WorkflowStep.Run(
+        List(s"sbt ++$Scala3 kyo/coverage kyo/test kyo/coverageAggregate"),
+        name = Some("Build project")
+      ),
+      WorkflowStep.Use(
+        UseRef.Public("codecov", "codecov-action", "v4"),
+        name = Some("Upload coverage to Codecov"),
+        params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
+      )
+    ),
+    scalas = List(Scala3),
+    javas = List(JavaSpec(JavaSpec.Distribution.Temurin, "25"))
   )
 )
 ThisBuild / githubWorkflowPublishTargetBranches :=
@@ -69,6 +104,20 @@ lazy val core = (project in file("./modules/core"))
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
+  )
+
+lazy val kyo = (project in file("./modules/kyo"))
+  .dependsOn(core)
+  .settings(
+    name := "testcontainers-scala-kafka-utils-kyo",
+    (publish / skip) := false,
+    // kyo-core only publishes for Scala 3, so this depends on core being built under Scala 3 too
+    // (invoke with `sbt ++3.3.9 kyo/...`, same as the "kyo" custom CI job above) -- core's own
+    // crossScalaVersions already includes Scala 3, nothing special needed there.
+    crossScalaVersions := Seq(Scala3),
+    coverageMinimumStmtTotal := 80,
+    coverageFailOnMinimum := true,
+    libraryDependencies ++= (Dependencies.kyoDeps ++ Dependencies.testDeps)
   )
 
 lazy val root = project
