@@ -1,6 +1,6 @@
 lazy val Scala212         = "2.12.17"
-lazy val Scala213         = "2.13.10"
-lazy val Scala3           = "3.2.2"
+lazy val Scala213         = "2.13.18"
+lazy val Scala3           = "3.3.9"
 lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 
 ThisBuild / organization := "com.bbrownsound"
@@ -71,13 +71,23 @@ lazy val core = (project in file("./modules/core"))
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
+lazy val zio = (project in file("./modules/zio"))
+  .dependsOn(core)
+  .settings(
+    name := "testcontainers-scala-kafka-utils-zio",
+    (publish / skip) := false,
+    coverageMinimumStmtTotal := 80,
+    coverageFailOnMinimum := true,
+    libraryDependencies ++= (Dependencies.zioDeps ++ Dependencies.testDeps)
+  )
+
 lazy val root = project
   .in(file("."))
   .settings(
     name := "testcontainers-scala-kafka-utils",
     (publish / skip) := true
   )
-  .aggregate(core)
+  .aggregate(core, zio)
 
 inThisBuild(
   List(
@@ -93,7 +103,7 @@ inThisBuild(
       )
     ),
     semanticdbEnabled := true, // enable SemanticDB
-    semanticdbVersion := scalafixSemanticdb.revision, // use Scalafix compatible version
+    semanticdbVersion := "4.13.9", // scalafixSemanticdb.revision (4.6.0) predates Scala 2.13.18
     scalafixScalaBinaryVersion := CrossVersion.binaryScalaVersion(scalaVersion.value),
     scalafixDependencies += "com.github.liancheng" %% "organize-imports" % "0.6.0",
     scalacOptions ++= Seq("-Wconf:origin=scala.collection.compat.*:s", "-Ywarn-unused")

@@ -61,8 +61,16 @@ trait AdminOps {
   def deleteTopics[F[_]: Async](topics: List[String])(implicit config: C): F[Unit] =
     withAdminClient((adminClient: KafkaAdminClient[F]) => adminClient.deleteTopics(topics))
 
+  /**
+   * The admin client as a `Resource`, for callers that manage the resource's lifetime themselves
+   * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
+   * callback.
+   */
+  def adminClientResource[F[_]: Async](implicit config: C): Resource[F, KafkaAdminClient[F]] =
+    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).compile.resource.lastOrError
+
   def withAdminClient[F[_]: Async, T](
     body: KafkaAdminClient[F] => F[T]
   )(implicit config: C): F[T] =
-    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).evalMap(body).compile.lastOrError
+    adminClientResource[F].use(body)
 }

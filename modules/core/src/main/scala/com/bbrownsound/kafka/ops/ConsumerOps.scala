@@ -278,15 +278,26 @@ trait ConsumerOps {
       c.map(r => Chunk(r._1))
     }
 
-  def withConsumer[F[_]: Async, K, V, T](body: KafkaConsumer[F, K, V] => F[T])(
+  /**
+   * The consumer as a `Resource`, for callers that manage the resource's lifetime themselves
+   * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
+   * callback.
+   */
+  def consumerResource[F[_]: Async, K, V](
     implicit config: C,
     keyDeserializer: Deserializer[F, K],
     valueDeserializer: Deserializer[F, V]
-  ): F[T] = {
+  ): Resource[F, KafkaConsumer[F, K, V]] = {
     val settings = ConsumerSettings(
       keyDeserializer = keyDeserializer,
       valueDeserializer = valueDeserializer
     ).withBootstrapServers(config.bootstrapServer).withProperties(config.customConsumerProperties)
-    KafkaConsumer.stream(settings).evalMap(body).compile.lastOrError
+    KafkaConsumer.stream(settings).compile.resource.lastOrError
   }
+
+  def withConsumer[F[_]: Async, K, V, T](body: KafkaConsumer[F, K, V] => F[T])(
+    implicit config: C,
+    keyDeserializer: Deserializer[F, K],
+    valueDeserializer: Deserializer[F, V]
+  ): F[T] = consumerResource[F, K, V].use(body)
 }

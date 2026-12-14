@@ -12,6 +12,8 @@ object Dependencies {
     val slf4j             = "1.7.35"
     val testcontainers    = "0.40.12"
     val collectionsCompat = "2.9.0"
+    val zio               = "2.1.27"
+    val zioInteropCats    = "23.1.0.15"
   }
 
   lazy val catsCore            = "org.typelevel"          %% "cats-core"                  % Versions.cats
@@ -30,6 +32,8 @@ object Dependencies {
   lazy val testcontainersKafka = "com.dimafeng"           %% "testcontainers-scala-kafka" % Versions.testcontainers
   lazy val testcontainersMunit = "com.dimafeng"           %% "testcontainers-scala-munit" % Versions.testcontainers
   lazy val collectionsCompat   = "org.scala-lang.modules" %% "scala-collection-compat"    % Versions.collectionsCompat
+  lazy val zio                 = "dev.zio"                %% "zio"                        % Versions.zio
+  lazy val zioInteropCats      = "dev.zio"                %% "zio-interop-cats"           % Versions.zioInteropCats
   lazy val coreDeps = Seq(
     catsCore,
     catsEffect,
@@ -47,4 +51,9 @@ object Dependencies {
     testcontainersMunit,
     slf4jSimple
   ).map(_ % "test")
+
+  lazy val zioDeps = Seq(
+    zio,
+    zioInteropCats
+  )
 }

@@ -1,0 +1,44 @@
+package com.bbrownsound.kafka.zio.ops
+
+import fs2.kafka.KafkaAdminClient
+import zio._
+import zio.interop.catz._
+
+import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.types._
+
+/** A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ops.AdminOps]], specialized to ZIO's `Task`.
+ * `zio.interop.catz._` supplies the `cats.effect.Async[Task]` instance core's `F[_]: Async` ops need,
+ * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
+ */
+trait AdminOps {
+  def createCustomTopics(
+    topics: List[String],
+    topicConfig: Map[String, String] = Map.empty,
+    partitions: Int = 1,
+    replicationFactor: Int = 1
+  )(implicit config: C): Task[Unit] =
+    TestContainersKafka.createCustomTopics[Task](topics, topicConfig, partitions, replicationFactor)
+
+  def createCustomTopic(
+    topic: String,
+    topicConfig: Map[String, String] = Map.empty,
+    partitions: Int = 1,
+    replicationFactor: Int = 1
+  )(implicit config: C): Task[Unit] =
+    TestContainersKafka.createCustomTopic[Task](topic, topicConfig, partitions, replicationFactor)
+
+  def deleteTopic(topic: String)(implicit config: C): Task[Unit] =
+    TestContainersKafka.deleteTopic[Task](topic)
+
+  def deleteTopics(topics: List[String])(implicit config: C): Task[Unit] =
+    TestContainersKafka.deleteTopics[Task](topics)
+
+  /** The admin client as a scoped resource: its release is registered as a `Scope` finalizer instead
+   * of threading an `fs2.Stream`/cats `Resource` through calling code.
+   */
+  def adminClient(implicit config: C): RIO[Scope, KafkaAdminClient[Task]] =
+    TestContainersKafka.adminClientResource[Task].toScopedZIO
+}
+
+object AdminOps extends AdminOps

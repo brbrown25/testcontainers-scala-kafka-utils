@@ -1,0 +1,47 @@
+package com.bbrownsound.kafka.zio.ops
+
+import fs2.kafka.ProducerRecord
+import fs2.kafka.Serializer
+import zio._
+import zio.interop.catz._
+
+import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.types._
+
+/** A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ops.ProducerOps]], specialized to ZIO's `Task`.
+ * `zio.interop.catz._` supplies the `cats.effect.Async[Task]` instance core's `F[_]: Async` ops need,
+ * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
+ */
+trait ProducerOps {
+  def publishStringMessageToKafka(topic: String, message: String)(implicit config: C): Task[Unit] =
+    TestContainersKafka.publishStringMessageToKafka[Task](topic, message)
+
+  def publishToKafka[K, V](topic: String, key: K, message: V)(
+    implicit config: C,
+    keySerializer: Serializer[Task, K],
+    serializer: Serializer[Task, V]
+  ): Task[Unit] = TestContainersKafka.publishToKafka[Task, K, V](topic, key, message)
+
+  def publishToKafka[V](
+    producerRecord: ProducerRecord[String, V]
+  )(implicit config: C, serializer: Serializer[Task, V]): Task[Unit] =
+    TestContainersKafka.publishToKafka[Task, V](producerRecord)
+
+  def publishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
+    implicit config: C,
+    keySerializer: Serializer[Task, K],
+    serializer: Serializer[Task, V]
+  ): Task[Unit] = TestContainersKafka.publishToKafka[Task, K, V](topic, messages)
+
+  /** The producer as a scoped resource: its release is registered as a `Scope` finalizer instead of
+   * threading an `fs2.Stream`/cats `Resource` through calling code.
+   */
+  def producer[K, V](
+    implicit config: C,
+    keySerializer: Serializer[Task, K],
+    valueSerializer: Serializer[Task, V]
+  ): RIO[Scope, fs2.kafka.KafkaProducer.Metrics[Task, K, V]] =
+    TestContainersKafka.producerResource[Task, K, V].toScopedZIO
+}
+
+object ProducerOps extends ProducerOps

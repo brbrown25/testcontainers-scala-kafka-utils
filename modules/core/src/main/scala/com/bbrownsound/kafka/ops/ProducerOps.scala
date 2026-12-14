@@ -170,6 +170,23 @@ trait ProducerOps {
   }
 
   /**
+   * The producer as a `Resource`, for callers that manage the resource's lifetime themselves
+   * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
+   * callback.
+   */
+  def producerResource[F[_]: Async, K, V](
+    implicit config: C,
+    keySerializer: Serializer[F, K],
+    valueSerializer: Serializer[F, V]
+  ): Resource[F, KafkaProducer.Metrics[F, K, V]] = {
+    val settings = ProducerSettings(
+      keySerializer = keySerializer,
+      valueSerializer = valueSerializer
+    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
+    KafkaProducer.stream(settings).compile.resource.lastOrError
+  }
+
+  /**
    * Given a body do some work with a producer and return a result
    * @param body
    * @param config
@@ -185,13 +202,7 @@ trait ProducerOps {
     implicit config: C,
     keySerializer: Serializer[F, K],
     valueSerializer: Serializer[F, V]
-  ): F[T] = {
-    val settings = ProducerSettings(
-      keySerializer = keySerializer,
-      valueSerializer = valueSerializer
-    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
-    KafkaProducer.stream(settings).evalMap(body).compile.lastOrError
-  }
+  ): F[T] = producerResource[F, K, V].use(body)
 
   /**
    * Publish the provided records to a topic
