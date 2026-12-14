@@ -26,6 +26,7 @@ object Dependencies {
   lazy val munitCatsEffect     = "org.typelevel"          %% "munit-cats-effect-3"        % Versions.munitCatsEffect
   lazy val munitScalaCheck     = "org.scalameta"          %% "munit-scalacheck"           % Versions.munit
   lazy val slf4jApi            = "org.slf4j"               % "slf4j-api"                  % Versions.slf4j
+  lazy val slf4jSimple         = "org.slf4j"               % "slf4j-simple"               % Versions.slf4j
   lazy val testcontainersKafka = "com.dimafeng"           %% "testcontainers-scala-kafka" % Versions.testcontainers
   lazy val testcontainersMunit = "com.dimafeng"           %% "testcontainers-scala-munit" % Versions.testcontainers
   lazy val collectionsCompat   = "org.scala-lang.modules" %% "scala-collection-compat"    % Versions.collectionsCompat
@@ -43,6 +44,7 @@ object Dependencies {
     munitCatsEffect,
     munitScalaCheck,
     testcontainersKafka,
-    testcontainersMunit
+    testcontainersMunit,
+    slf4jSimple
   ).map(_ % "test")
 }
