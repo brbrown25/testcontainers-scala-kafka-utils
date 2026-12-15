@@ -94,9 +94,21 @@ ThisBuild / githubWorkflowPublishTargetBranches :=
     RefPredicate.Contains(Ref.Branch("main"))
   )
 
+// Central Portal's publish endpoint intermittently 429s GitHub Actions' shared egress IP range
+// (not a credentials or volume problem -- confirmed separately: no 401/403 ever, and the same
+// request succeeds immediately from a non-GH-Actions IP). Retrying a few times with a real
+// delay between attempts rides out the rate-limit window instead of failing the whole publish
+// on the first hit.
 ThisBuild / githubWorkflowPublish := Seq(
-  WorkflowStep.Sbt(
-    List("ci-release"),
+  WorkflowStep.Use(
+    UseRef.Public("nick-fields", "retry", "v3"),
+    name = Some("Run sbt ci-release"),
+    params = Map(
+      "timeout_minutes"    -> "10",
+      "max_attempts"       -> "3",
+      "retry_wait_seconds" -> "90",
+      "command"            -> "sbt ci-release"
+    ),
     env = Map(
       "PGP_PASSPHRASE"    -> "${{ secrets.PGP_PASSPHRASE }}",
       "PGP_SECRET"        -> "${{ secrets.PGP_SECRET }}",
