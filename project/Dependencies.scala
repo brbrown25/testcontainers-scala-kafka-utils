@@ -10,7 +10,7 @@ object Dependencies {
     val munit             = "0.7.29"
     val munitCatsEffect   = "1.0.7"
     val slf4j             = "1.7.35"
-    val testcontainers    = "0.40.12"
+    val testcontainers    = "0.40.17"
     val collectionsCompat = "2.9.0"
     val zio               = "2.1.27"
     val zioInteropCats    = "23.1.0.15"
