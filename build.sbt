@@ -50,7 +50,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
     ),
     scalas = List(Scala213),
-    javas = List(adopt("8"))
+    javas = List(adopt("17")) // bumped ahead of zio merging in (#33): its classfiles need 17 to load
   ),
   // kyo-core only publishes for Scala 3 and requires JDK 25+ at runtime (its classfiles target
   // class file version 69), so it can't share root's cross-built matrix (every other project
