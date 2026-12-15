@@ -85,4 +85,35 @@ class AdminOpsSpec extends munit.FunSuite with TestContainerForAll {
       assert(names.contains(topic), s"$names did not contain $topic")
     }
   }
+
+  test("configLayer provides a config lifted from the environment instead of an implicit") {
+    withContainers { kafka =>
+      val topic = newTopic()
+      val names = run(
+        ZIO
+          .serviceWithZIO[TestContainersKafkaConfig] { implicit config =>
+            for {
+              _     <- ZioTestContainersKafka.createCustomTopic(topic)
+              names <- listTopicNames
+            } yield names
+          }
+          .provideLayer(
+            ZioTestContainersKafka.configLayer(TestContainersKafkaConfig(kafka.bootstrapServers))
+          )
+      )
+      assert(names.contains(topic), s"$names did not contain $topic")
+    }
+  }
+
+  test("configLayer surfaces a failing config construction in the ZIO error channel, not as a thrown exception") {
+    val boom = new RuntimeException("boom")
+    val exit = Unsafe.unsafe { implicit unsafe =>
+      Runtime.default.unsafe.run(
+        ZIO
+          .serviceWithZIO[TestContainersKafkaConfig](_ => ZIO.unit)
+          .provideLayer(ZioTestContainersKafka.configLayer(throw boom))
+      )
+    }
+    assert(exit.isFailure, s"expected a failed Exit, got $exit")
+  }
 }
