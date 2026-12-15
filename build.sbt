@@ -72,9 +72,17 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
       ),
       // scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
       // Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
-      WorkflowStep.Run(List(s"sbt ++$KyoScala3 kyo/scalafmtCheckAll"), name = Some("Check formatting")),
+      // `set ThisBuild / scalaVersion` (not `++3.8.4`) because `++` falls back to a project's
+      // listed crossScalaVersions when the requested version isn't in it, and core's own
+      // crossScalaVersions deliberately doesn't include KyoScala3 (see core's comment) -- `set`
+      // assigns scalaVersion directly, compiling core fresh under 3.8.4 without needing it
+      // listed there.
       WorkflowStep.Run(
-        List(s"sbt ++$KyoScala3 coverage kyo/test kyo/coverageAggregate"),
+        List(s"""sbt 'set ThisBuild / scalaVersion := "$KyoScala3"' kyo/scalafmtCheckAll"""),
+        name = Some("Check formatting")
+      ),
+      WorkflowStep.Run(
+        List(s"""sbt 'set ThisBuild / scalaVersion := "$KyoScala3"' coverage kyo/test kyo/coverageAggregate"""),
         name = Some("Build project")
       ),
       WorkflowStep.Use(
@@ -124,14 +132,6 @@ lazy val core = (project in file("./modules/core"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
-    // Adds KyoScala3 on top of the regular matrix's allCrossVersions (not the other way
-    // around) so `sbt ++3.8.4 kyo/...` (the "kyo" CI job, and kyo's own crossScalaVersions
-    // below) cross-builds core under exactly the Scala version kyo needs, instead of silently
-    // falling back to the default Scala3 (whose older compiler can't even read JDK 25's
-    // classfiles, which the kyo job's JDK is pinned to). This doesn't touch the regular build
-    // matrix: that's driven by `ThisBuild / crossScalaVersions` (allCrossVersions) above, a
-    // separate, more specific setting of the same key scoped to ThisBuild instead of core.
-    crossScalaVersions += KyoScala3,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
