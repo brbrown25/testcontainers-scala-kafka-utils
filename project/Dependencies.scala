@@ -4,7 +4,7 @@ object Dependencies {
   object Versions {
     val cats              = "2.9.0"
     val catsEffect        = "3.4.5"
-    val fs2               = "3.5.0"
+    val fs2               = "3.16.0"
     val fs2Kafka          = "2.5.0"
     val kafkaClients      = "3.3.2"
     val munit             = "0.7.29"
