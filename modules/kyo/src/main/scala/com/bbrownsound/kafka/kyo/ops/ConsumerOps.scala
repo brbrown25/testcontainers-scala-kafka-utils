@@ -1,0 +1,110 @@
+package com.bbrownsound.kafka.kyo.ops
+
+import cats.effect.IO
+import fs2.kafka.Deserializer
+import fs2.kafka.KafkaConsumer
+import kyo.*
+
+import scala.concurrent.duration.FiniteDuration
+import scala.concurrent.duration.DurationInt
+
+import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.types.*
+
+/**
+ * A direct-style forward of [[com.bbrownsound.kafka.ops.ConsumerOps]]: every method calls core's
+ * `F[_]: Async` ops instantiated at `cats.effect.IO`, then lifts the resulting `IO[A]` into Kyo's
+ * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
+ */
+trait ConsumerOps {
+  def consumeFirstStringMessageFrom(
+    topic: String,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(implicit config: C): String < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeFirstStringMessageFrom[IO](topic, autoCommit, timeout))
+
+  def consumeNumberStringMessagesFrom(
+    topic: String,
+    number: Int,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(implicit config: C): List[String] < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number, autoCommit, timeout))
+
+  def consumeFirstMessageFrom[V](
+    topic: String,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(implicit config: C, valueDeserializer: Deserializer[IO, V]): V < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeFirstMessageFrom[IO, V](topic, autoCommit, timeout))
+
+  def consumeFirstKeyedMessageFrom[K, V](
+    topic: String,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(
+    implicit config: C,
+    keyDeserializer: Deserializer[IO, K],
+    valueDeserializer: Deserializer[IO, V]
+  ): (K, V) < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeFirstKeyedMessageFrom[IO, K, V](topic, autoCommit, timeout))
+
+  def consumeNumberMessagesFrom[V](
+    topic: String,
+    number: Int,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(implicit config: C, valueDeserializer: Deserializer[IO, V]): List[V] < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeNumberMessagesFrom[IO, V](topic, number, autoCommit, timeout))
+
+  def consumeNumberKeyedMessagesFrom[K, V](
+    topic: String,
+    number: Int,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(
+    implicit config: C,
+    keyDeserializer: Deserializer[IO, K],
+    valueDeserializer: Deserializer[IO, V]
+  ): List[(K, V)] < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeNumberKeyedMessagesFrom[IO, K, V](topic, number, autoCommit, timeout))
+
+  def consumeNumberMessagesFromTopics[V](
+    topics: Set[String],
+    number: Int,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(
+    implicit config: C,
+    valueDeserializer: Deserializer[IO, V]
+  ): Map[String, List[V]] < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.consumeNumberMessagesFromTopics[IO, V](topics, number, autoCommit, timeout))
+
+  def consumeNumberKeyedMessagesFromTopics[K, V](
+    topics: Set[String],
+    number: Int,
+    autoCommit: Boolean = false,
+    timeout: FiniteDuration = 5.seconds
+  )(
+    implicit config: C,
+    keyDeserializer: Deserializer[IO, K],
+    valueDeserializer: Deserializer[IO, V]
+  ): Map[String, List[(K, V)]] < (Abort[Throwable] & Async) =
+    Cats.get(
+      TestContainersKafka.consumeNumberKeyedMessagesFromTopics[IO, K, V](topics, number, autoCommit, timeout)
+    )
+
+  /**
+   * Run `body` with the consumer; the Kyo->IO run boundary is crossed only here, at the edge of
+   * this call, same as core's `Unsafe*` trait crosses to `IO` only once per call.
+   */
+  def withConsumer[K, V, T](body: KafkaConsumer[IO, K, V] => T < (Abort[Throwable] & Async))(
+    implicit config: C,
+    keyDeserializer: Deserializer[IO, K],
+    valueDeserializer: Deserializer[IO, V]
+  ): T < (Abort[Throwable] & Async) =
+    Cats.get(TestContainersKafka.withConsumer[IO, K, V, T](consumer => Cats.run(body(consumer))))
+}
+
+object ConsumerOps extends ConsumerOps
