@@ -16,7 +16,12 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 def adopt(version: String): JavaSpec = JavaSpec(JavaSpec.Distribution.Adopt, version)
 
-ThisBuild / githubWorkflowJavaVersions := Seq(adopt("8"), adopt("11"), adopt("17"))
+// JDK 8 (2014) is past its practical support horizon, and this project's own newer modules
+// already require 11 (zio) / 17 (kyo, formatting) to even load their dependencies' classfiles --
+// it was already the outlier, not the baseline. Two JDKs (oldest realistically supported,
+// current default LTS) bracket what users would actually run, mirroring the same choice in
+// flink-proto-confluent's CI (#36).
+ThisBuild / githubWorkflowJavaVersions := Seq(adopt("11"), adopt("17"))
 ThisBuild / githubWorkflowJobSetup ++= Seq(
   WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt"))
 )
