@@ -218,10 +218,10 @@ jobs:
         run: echo 'api.version=1.44' > ~/.docker-java.properties
 
       - name: Check formatting
-        run: sbt ++3.8.4 kyo/scalafmtCheckAll
+        run: 'sbt ''set ThisBuild / scalaVersion := "3.8.4"'' kyo/scalafmtCheckAll'
 
       - name: Build project
-        run: sbt ++3.8.4 coverage kyo/test kyo/coverageAggregate
+        run: 'sbt ''set ThisBuild / scalaVersion := "3.8.4"'' coverage kyo/test kyo/coverageAggregate'
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
