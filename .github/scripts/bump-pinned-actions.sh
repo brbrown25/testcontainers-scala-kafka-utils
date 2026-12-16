@@ -41,7 +41,7 @@ for repo in "${!ACTIONS[@]}"; do
     echo "Bumping $repo: $current -> $latest"
     owner="${repo%%/*}"
     name="${repo##*/}"
-    sd "UseRef\\.Public\\(\"$owner\", \"$name\", \"$current\"\\)" "UseRef.Public(\"$owner\", \"$name\", \"$latest\")" build.sbt
+    sed -i.bak "s/UseRef\\.Public(\"$owner\", \"$name\", \"$current\")/UseRef.Public(\"$owner\", \"$name\", \"$latest\")/g" build.sbt && rm -f build.sbt.bak
     changed=true
   else
     echo "$repo is up to date at $current"
