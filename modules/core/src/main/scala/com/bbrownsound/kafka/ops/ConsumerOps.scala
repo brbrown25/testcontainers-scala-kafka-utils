@@ -12,7 +12,6 @@ import scala.jdk.CollectionConverters._
 
 import java.time.Duration
 import java.util.Properties
-import java.util.UUID
 
 import com.bbrownsound.kafka.types._
 
@@ -24,55 +23,67 @@ trait ConsumerOps {
   def consumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): String =
-    consumeNumberStringMessagesFrom(topic, 1, autoCommit, timeout).head
+    consumeNumberStringMessagesFrom(topic, 1, autoCommit, timeout, consumerProperties).head
 
   def consumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): List[String] =
-    consumeNumberMessagesFrom[String](topic, number, autoCommit, timeout)(config, Serdes.stringDeserializer)
+    consumeNumberMessagesFrom[String](topic, number, autoCommit, timeout, consumerProperties)(
+      config,
+      Serdes.stringDeserializer
+    )
 
   def consumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: Deserializer[V]): V =
-    consumeNumberMessagesFrom[V](topic, 1, autoCommit, timeout).head
+    consumeNumberMessagesFrom[V](topic, 1, autoCommit, timeout, consumerProperties).head
 
   def consumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, keyDeserializer: Deserializer[K], valueDeserializer: Deserializer[V]): (K, V) =
-    consumeNumberKeyedMessagesFrom[K, V](topic, 1, autoCommit, timeout).head
+    consumeNumberKeyedMessagesFrom[K, V](topic, 1, autoCommit, timeout, consumerProperties).head
 
   def consumeNumberMessagesFrom[V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: Deserializer[V]): List[V] =
-    consumeNumberMessagesFromTopics[V](Set(topic), number, autoCommit, timeout).getOrElse(topic, Nil)
+    consumeNumberMessagesFromTopics[V](Set(topic), number, autoCommit, timeout, consumerProperties)
+      .getOrElse(topic, Nil)
 
   def consumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, keyDeserializer: Deserializer[K], valueDeserializer: Deserializer[V]): List[(K, V)] =
-    consumeNumberKeyedMessagesFromTopics[K, V](Set(topic), number, autoCommit, timeout).getOrElse(topic, Nil)
+    consumeNumberKeyedMessagesFromTopics[K, V](Set(topic), number, autoCommit, timeout, consumerProperties)
+      .getOrElse(topic, Nil)
 
   def consumeNumberMessagesFromTopics[V](
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: Deserializer[V]): Map[String, List[V]] =
-    consumeNumberKeyedMessagesFromTopics[String, V](topics, number, autoCommit, timeout)(
+    consumeNumberKeyedMessagesFromTopics[String, V](topics, number, autoCommit, timeout, consumerProperties)(
       config,
       Serdes.stringDeserializer,
       valueDeserializer
@@ -82,14 +93,20 @@ trait ConsumerOps {
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[K],
     valueDeserializer: Deserializer[V]
   ): Map[String, List[(K, V)]] = {
     require(topics.nonEmpty, "topics must not be empty")
-    withConsumer[K, V, Map[String, List[(K, V)]]](keyDeserializer, valueDeserializer, autoCommit) { consumer =>
+    withConsumer[K, V, Map[String, List[(K, V)]]](
+      keyDeserializer,
+      valueDeserializer,
+      autoCommit,
+      consumerProperties
+    ) { consumer =>
       consumer.subscribe(topics.asJava)
       val collected = ArrayBuffer.empty[(String, K, V)]
       val deadline  = System.nanoTime() + timeout.toNanos
@@ -107,19 +124,17 @@ trait ConsumerOps {
 
   /**
    * A new consumer, already subscribed to nothing. Unlike `withConsumer`, the caller is
-   * responsible for calling `.close()` on it themselves.
+   * responsible for calling `.close()` on it themselves. Properties are layered as described on
+   * [[ClientProperties.consumer]].
    */
-  def consumer[K, V](autoCommit: Boolean = false)(
+  def consumer[K, V](autoCommit: Boolean = false, consumerProperties: Map[String, String] = Map.empty)(
     implicit config: C,
     keyDeserializer: Deserializer[K],
     valueDeserializer: Deserializer[V]
   ): KafkaConsumer[K, V] = {
     val props = new Properties()
     props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrapServer)
-    props.put(ConsumerConfig.GROUP_ID_CONFIG, s"testcontainers-scala-kafka-utils-${UUID.randomUUID()}")
-    props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest")
-    props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, autoCommit.toString)
-    config.customConsumerProperties.foreach { case (k, v) => props.put(k, v) }
+    ClientProperties.consumer(autoCommit, consumerProperties).foreach { case (k, v) => props.put(k, v) }
     new KafkaConsumer[K, V](props, keyDeserializer, valueDeserializer)
   }
 
@@ -128,16 +143,17 @@ trait ConsumerOps {
     implicit config: C,
     keyDeserializer: Deserializer[K],
     valueDeserializer: Deserializer[V]
-  ): T = withConsumer(keyDeserializer, valueDeserializer, autoCommit = false)(body)
+  ): T = withConsumer(keyDeserializer, valueDeserializer, autoCommit = false, consumerProperties = Map.empty)(body)
 
   private def withConsumer[K, V, T](
     keyDeserializer: Deserializer[K],
     valueDeserializer: Deserializer[V],
-    autoCommit: Boolean
+    autoCommit: Boolean,
+    consumerProperties: Map[String, String]
   )(
     body: KafkaConsumer[K, V] => T
   )(implicit config: C): T = {
-    val c = consumer[K, V](autoCommit)(config, keyDeserializer, valueDeserializer)
+    val c = consumer[K, V](autoCommit, consumerProperties)(config, keyDeserializer, valueDeserializer)
     try body(c)
     finally c.close()
   }

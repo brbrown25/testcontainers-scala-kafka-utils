@@ -20,79 +20,100 @@ trait ConsumerOps {
   def consumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): String < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeFirstStringMessageFrom[IO](topic, autoCommit, timeout))
+    Cats.get(TestContainersKafka.consumeFirstStringMessageFrom[IO](topic, autoCommit, timeout, consumerProperties))
 
   def consumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): List[String] < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number, autoCommit, timeout))
+    Cats.get(
+      TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number, autoCommit, timeout, consumerProperties)
+    )
 
   def consumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: Deserializer[IO, V]): V < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeFirstMessageFrom[IO, V](topic, autoCommit, timeout))
+    Cats.get(TestContainersKafka.consumeFirstMessageFrom[IO, V](topic, autoCommit, timeout, consumerProperties))
 
   def consumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[IO, K],
     valueDeserializer: Deserializer[IO, V]
   ): (K, V) < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeFirstKeyedMessageFrom[IO, K, V](topic, autoCommit, timeout))
+    Cats.get(
+      TestContainersKafka.consumeFirstKeyedMessageFrom[IO, K, V](topic, autoCommit, timeout, consumerProperties)
+    )
 
   def consumeNumberMessagesFrom[V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: Deserializer[IO, V]): List[V] < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeNumberMessagesFrom[IO, V](topic, number, autoCommit, timeout))
+    Cats.get(
+      TestContainersKafka.consumeNumberMessagesFrom[IO, V](topic, number, autoCommit, timeout, consumerProperties)
+    )
 
   def consumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[IO, K],
     valueDeserializer: Deserializer[IO, V]
   ): List[(K, V)] < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeNumberKeyedMessagesFrom[IO, K, V](topic, number, autoCommit, timeout))
+    Cats.get(
+      TestContainersKafka
+        .consumeNumberKeyedMessagesFrom[IO, K, V](topic, number, autoCommit, timeout, consumerProperties)
+    )
 
   def consumeNumberMessagesFromTopics[V](
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     valueDeserializer: Deserializer[IO, V]
   ): Map[String, List[V]] < (Abort[Throwable] & Async) =
-    Cats.get(TestContainersKafka.consumeNumberMessagesFromTopics[IO, V](topics, number, autoCommit, timeout))
+    Cats.get(
+      TestContainersKafka
+        .consumeNumberMessagesFromTopics[IO, V](topics, number, autoCommit, timeout, consumerProperties)
+    )
 
   def consumeNumberKeyedMessagesFromTopics[K, V](
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[IO, K],
     valueDeserializer: Deserializer[IO, V]
   ): Map[String, List[(K, V)]] < (Abort[Throwable] & Async) =
     Cats.get(
-      TestContainersKafka.consumeNumberKeyedMessagesFromTopics[IO, K, V](topics, number, autoCommit, timeout)
+      TestContainersKafka
+        .consumeNumberKeyedMessagesFromTopics[IO, K, V](topics, number, autoCommit, timeout, consumerProperties)
     )
 
   /**

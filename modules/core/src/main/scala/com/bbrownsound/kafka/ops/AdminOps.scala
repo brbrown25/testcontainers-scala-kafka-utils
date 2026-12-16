@@ -50,6 +50,7 @@ trait AdminOps {
   def adminClient(implicit config: C): Admin = {
     val props = new Properties()
     props.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrapServer)
+    ClientProperties.admin.foreach { case (k, v) => props.put(k, v) }
     Admin.create(props)
   }
 

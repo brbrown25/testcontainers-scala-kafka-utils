@@ -5,7 +5,6 @@ import cats.effect._
 import cats.implicits._
 import fs2.Chunk
 import fs2.kafka._
-import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.consumer.{KafkaConsumer => JKafkaConsumer}
 import org.apache.kafka.common.serialization.{Deserializer => JDeserializer}
 
@@ -13,8 +12,7 @@ import scala.collection.compat._
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
-import java.util.UUID
-
+import com.bbrownsound.kafka.ops.ClientProperties
 import com.bbrownsound.kafka.ops.{TestContainersKafka => BlockingTestContainersKafka}
 import com.bbrownsound.kafka.types._
 
@@ -23,35 +21,45 @@ trait UnsafeConsumerOps extends ConsumerOps {
   def unsafeConsumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): String =
-    BlockingTestContainersKafka.consumeFirstStringMessageFrom(topic, autoCommit, timeout)
+    BlockingTestContainersKafka.consumeFirstStringMessageFrom(topic, autoCommit, timeout, consumerProperties)
 
   def unsafeConsumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): List[String] =
-    BlockingTestContainersKafka.consumeNumberStringMessagesFrom(topic, number, autoCommit, timeout)
+    BlockingTestContainersKafka.consumeNumberStringMessagesFrom(
+      topic,
+      number,
+      autoCommit,
+      timeout,
+      consumerProperties
+    )
 
   def unsafeConsumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: JDeserializer[V]): V =
-    BlockingTestContainersKafka.consumeFirstMessageFrom(topic, autoCommit, timeout)
+    BlockingTestContainersKafka.consumeFirstMessageFrom(topic, autoCommit, timeout, consumerProperties)
 
   def unsafeConsumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: JDeserializer[K],
     valueDeserializer: JDeserializer[V]
   ): (K, V) =
-    BlockingTestContainersKafka.consumeFirstKeyedMessageFrom(topic, autoCommit, timeout)(
+    BlockingTestContainersKafka.consumeFirstKeyedMessageFrom(topic, autoCommit, timeout, consumerProperties)(
       config,
       keyDeserializer,
       valueDeserializer
@@ -61,21 +69,29 @@ trait UnsafeConsumerOps extends ConsumerOps {
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: JDeserializer[V]): List[V] =
-    BlockingTestContainersKafka.consumeNumberMessagesFrom(topic, number, autoCommit, timeout)
+    BlockingTestContainersKafka.consumeNumberMessagesFrom(topic, number, autoCommit, timeout, consumerProperties)
 
   def unsafeConsumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: JDeserializer[K],
     valueDeserializer: JDeserializer[V]
   ): List[(K, V)] =
-    BlockingTestContainersKafka.consumeNumberKeyedMessagesFrom(topic, number, autoCommit, timeout)(
+    BlockingTestContainersKafka.consumeNumberKeyedMessagesFrom(
+      topic,
+      number,
+      autoCommit,
+      timeout,
+      consumerProperties
+    )(
       config,
       keyDeserializer,
       valueDeserializer
@@ -85,21 +101,35 @@ trait UnsafeConsumerOps extends ConsumerOps {
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C, valueDeserializer: JDeserializer[V]): Map[String, List[V]] =
-    BlockingTestContainersKafka.consumeNumberMessagesFromTopics(topics, number, autoCommit, timeout)
+    BlockingTestContainersKafka.consumeNumberMessagesFromTopics(
+      topics,
+      number,
+      autoCommit,
+      timeout,
+      consumerProperties
+    )
 
   def unsafeConsumeNumberKeyedMessagesFromTopics[K, V](
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: JDeserializer[K],
     valueDeserializer: JDeserializer[V]
   ): Map[String, List[(K, V)]] =
-    BlockingTestContainersKafka.consumeNumberKeyedMessagesFromTopics(topics, number, autoCommit, timeout)(
+    BlockingTestContainersKafka.consumeNumberKeyedMessagesFromTopics(
+      topics,
+      number,
+      autoCommit,
+      timeout,
+      consumerProperties
+    )(
       config,
       keyDeserializer,
       valueDeserializer
@@ -116,54 +146,63 @@ trait ConsumerOps {
   def consumeFirstStringMessageFrom[F[_]: Async](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): F[String] =
-    consumeNumberStringMessagesFrom[F](topic, 1, autoCommit, timeout).map(_.head)
+    consumeNumberStringMessagesFrom[F](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
   def consumeNumberStringMessagesFrom[F[_]: Async](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(implicit config: C): F[List[String]] =
-    consumeNumberMessagesFrom[F, String](topic, number, autoCommit, timeout)
+    consumeNumberMessagesFrom[F, String](topic, number, autoCommit, timeout, consumerProperties)
 
   def consumeFirstMessageFrom[F[_]: Async, V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     valueDeserializer: Deserializer[F, V]
   ): F[V] =
-    consumeNumberMessagesFrom[F, V](topic, 1, autoCommit, timeout).map(_.head)
+    consumeNumberMessagesFrom[F, V](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
   def consumeFirstKeyedMessageFrom[F[_]: Async, K, V](
     topic: String,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[F, K],
     valueDeserializer: Deserializer[F, V]
-  ): F[(K, V)] = consumeNumberKeyedMessagesFrom[F, K, V](topic, 1, autoCommit, timeout).map(_.head)
+  ): F[(K, V)] =
+    consumeNumberKeyedMessagesFrom[F, K, V](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
   def consumeNumberMessagesFrom[F[_]: Async, V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     valueDeserializer: Deserializer[F, V]
   ): F[List[V]] =
-    consumeNumberMessagesFromTopics[F, V](Set(topic), number, autoCommit, timeout).map(_.values.toList.flatten)
+    consumeNumberMessagesFromTopics[F, V](Set(topic), number, autoCommit, timeout, consumerProperties).map(
+      _.values.toList.flatten
+    )
 
   def consumeNumberKeyedMessagesFrom[F[_]: Async, K, V](
     topic: String,
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[F, K],
@@ -173,14 +212,16 @@ trait ConsumerOps {
       Set(topic),
       number,
       autoCommit,
-      timeout
+      timeout,
+      consumerProperties
     ).map(_.values.toList.flatten)
 
   def consumeNumberMessagesFromTopics[F[_]: Async, V](
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     valueDeserializer: Deserializer[F, V]
@@ -189,7 +230,8 @@ trait ConsumerOps {
       topics,
       number,
       autoCommit,
-      timeout
+      timeout,
+      consumerProperties
     ).map(
       _.view
         .mapValues(_.map { case (_, m) => m })
@@ -200,7 +242,8 @@ trait ConsumerOps {
     topics: Set[String],
     number: Int,
     autoCommit: Boolean = false,
-    timeout: FiniteDuration = 5.seconds
+    timeout: FiniteDuration = 5.seconds,
+    consumerProperties: Map[String, String] = Map.empty
   )(
     implicit config: C,
     keyDeserializer: Deserializer[F, K],
@@ -209,26 +252,20 @@ trait ConsumerOps {
     // fs2-kafka defaults `auto.offset.reset` to `none` and sets no `group.id`, so a consumer
     // reading a topic no one has ever subscribed to with this group would throw rather than
     // read from the start. Each call here is a one-shot read of what's already on the topic
-    // (mirroring embedded-kafka), so default to a fresh group id and `earliest`; both can still
-    // be overridden via `customConsumerProperties`. `subscribe` needs a provably non-empty
-    // collection of topics (`Reducible[G]`), which no cats instance provides for a plain `Set`;
+    // (mirroring embedded-kafka), so start from `ClientProperties.consumer`'s defaults (a fresh
+    // group id, `earliest`), which both custom property maps can override. `subscribe` needs a
+    // provably non-empty collection of topics (`Reducible[G]`), which no cats instance provides for a plain `Set`;
     // match on the conversion (deferring an empty-topics failure into `F`) instead of threading
     // an unsatisfiable `Reducible[Set]` through the API.
     NonEmptyList.fromList(topics.toList) match {
       case None =>
         Async[F].raiseError(new IllegalArgumentException("topics must not be empty"))
       case Some(topicsNel) =>
-        val defaultConsumerProperties = Map[String, String](
-          ConsumerConfig.GROUP_ID_CONFIG          -> s"testcontainers-scala-kafka-utils-${UUID.randomUUID()}",
-          ConsumerConfig.AUTO_OFFSET_RESET_CONFIG -> "earliest"
-        )
-        val consumerProperties = defaultConsumerProperties ++ config.customConsumerProperties ++ Map[String, String](
-          ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG -> autoCommit.toString
-        )
         val settings = ConsumerSettings(
           keyDeserializer = keyDeserializer,
           valueDeserializer = valueDeserializer
-        ).withBootstrapServers(config.bootstrapServer).withProperties(consumerProperties)
+        ).withBootstrapServers(config.bootstrapServer)
+          .withProperties(ClientProperties.consumer(autoCommit, consumerProperties))
         KafkaConsumer
           .stream(settings)
           // Not `.subscribe(topicsNel).records` (fs2-kafka's StreamOps extension): fs2-core
@@ -272,7 +309,8 @@ trait ConsumerOps {
   /**
    * The consumer as a `Resource`, for callers that manage the resource's lifetime themselves
    * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
-   * callback.
+   * callback. It starts from the same defaults as the `consume*` helpers (a fresh `group.id`,
+   * `earliest`, no auto-commit), layered as described on `ClientProperties.consumer`.
    */
   def consumerResource[F[_]: Async, K, V](
     implicit config: C,
@@ -282,7 +320,7 @@ trait ConsumerOps {
     val settings = ConsumerSettings(
       keyDeserializer = keyDeserializer,
       valueDeserializer = valueDeserializer
-    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customConsumerProperties)
+    ).withBootstrapServers(config.bootstrapServer).withProperties(ClientProperties.consumer(autoCommit = false))
     KafkaConsumer.stream(settings).compile.resource.lastOrError
   }
 
