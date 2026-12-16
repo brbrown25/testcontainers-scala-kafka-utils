@@ -202,6 +202,38 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       }
   }
 
+  test("per-call consumerProperties set the group, so autoCommit = true resumes where the last read stopped") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic                                      = newTopic()
+      val group = Map(ConsumerConfig.GROUP_ID_CONFIG -> s"per-call-${UUID.randomUUID()}")
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "first")
+        first <- TestContainersKafka
+                   .consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true, consumerProperties = group)
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "second")
+        second <- TestContainersKafka
+                    .consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true, consumerProperties = group)
+      } yield {
+        assertEquals(first, List("first"))
+        assertEquals(second, List("second"))
+      }
+    }
+  }
+
+  test("withConsumer starts from the consume* defaults, reading from the start with no custom properties") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic                                      = newTopic()
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "already-there")
+        received <- TestContainersKafka.withConsumer[IO, String, String, String] { consumer =>
+                      consumer.subscribeTo(topic) >> consumer.records.map(_.record.value).take(1).compile.lastOrError
+                    }
+      } yield assertEquals(received, "already-there")
+    }
+  }
+
   test("withConsumer exposes the underlying consumer for ad-hoc subscribe/poll calls") {
     withContainers { kafka =>
       // withConsumer is a raw escape hatch: unlike the consume* helpers, it sets no group.id or

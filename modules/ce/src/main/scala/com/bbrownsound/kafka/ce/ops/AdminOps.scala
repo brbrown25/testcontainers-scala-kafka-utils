@@ -6,6 +6,7 @@ import org.apache.kafka.clients.admin.NewTopic
 
 import scala.jdk.CollectionConverters._
 
+import com.bbrownsound.kafka.ops.ClientProperties
 import com.bbrownsound.kafka.ops.{TestContainersKafka => BlockingTestContainersKafka}
 import com.bbrownsound.kafka.types._
 
@@ -69,7 +70,11 @@ trait AdminOps {
    * callback.
    */
   def adminClientResource[F[_]: Async](implicit config: C): Resource[F, KafkaAdminClient[F]] =
-    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).compile.resource.lastOrError
+    KafkaAdminClient
+      .stream[F](AdminClientSettings(config.bootstrapServer).withProperties(ClientProperties.admin))
+      .compile
+      .resource
+      .lastOrError
 
   def withAdminClient[F[_]: Async, T](
     body: KafkaAdminClient[F] => F[T]
