@@ -155,6 +155,59 @@ ThisBuild / githubWorkflowPublish := Seq(
   )
 )
 
+// kyo isn't aggregated under root (see the "kyo" build job's comment), so the publish job
+// above -- whose `ci-release` cross-publishes via `+publish`/`+publishSigned`, which only
+// reaches root's aggregated children -- never touches it. Scoped `+kyo/publish` (not unscoped
+// `+publish`) cross-builds over *kyo's own* crossScalaVersions (just KyoScala3), not core/zio's,
+// so this can't collide with or duplicate their publish. Needs its own JDK (25, same as the
+// "kyo" test job) since kyo depends on kyo-core's own classfiles, which need JDK 25 to load even
+// just to compile against them.
+ThisBuild / githubWorkflowAddedJobs ++= Seq(
+  WorkflowJob(
+    "publish-kyo",
+    "Publish Artifacts (Kyo)",
+    List(
+      WorkflowStep.Checkout,
+      WorkflowStep.Use(
+        UseRef.Public("actions", "setup-java", "v4"),
+        name = Some("Setup Java (temurin@25)"),
+        params = Map("distribution" -> "temurin", "java-version" -> "25", "cache" -> "sbt")
+      ),
+      WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt")),
+      WorkflowStep.Use(
+        UseRef.Public("nick-fields", "retry", "v3"),
+        name = Some("Run sbt ci-release (kyo)"),
+        params = Map(
+          "timeout_minutes"    -> "10",
+          "max_attempts"       -> "3",
+          "retry_wait_seconds" -> "90",
+          "command"            -> "sbt ci-release"
+        ),
+        env = Map(
+          // Overrides sbt-ci-release's own default commands (+publish / +publishSigned) to
+          // scope them to kyo instead of running unscoped at root.
+          "CI_SNAPSHOT_RELEASE" -> "+kyo/publish",
+          "CI_RELEASE"          -> "+kyo/publishSigned",
+          "PGP_PASSPHRASE"      -> "${{ secrets.PGP_PASSPHRASE }}",
+          "PGP_SECRET"          -> "${{ secrets.PGP_SECRET }}",
+          "SONATYPE_PASSWORD"   -> "${{ secrets.SONATYPE_PASSWORD }}",
+          "SONATYPE_USERNAME"   -> "${{ secrets.SONATYPE_USERNAME }}"
+        )
+      )
+    ),
+    // Mirrors the auto-generated "publish" job's own `if:`, derived from
+    // githubWorkflowPublishTargetBranches -- keep these in sync if that setting ever changes.
+    cond = Some(
+      "github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || " +
+        "(startsWith(github.ref, 'refs/heads/') && contains(github.ref, 'master')) || " +
+        "(startsWith(github.ref, 'refs/heads/') && contains(github.ref, 'main')))"
+    ),
+    needs = List("kyo"),
+    scalas = List(KyoScala3),
+    javas = List(JavaSpec(JavaSpec.Distribution.Temurin, "25"))
+  )
+)
+
 lazy val core = (project in file("./modules/core"))
   .settings(
     name := "testcontainers-scala-kafka-utils-core",
