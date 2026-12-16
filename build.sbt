@@ -16,7 +16,12 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 def adopt(version: String): JavaSpec = JavaSpec(JavaSpec.Distribution.Adopt, version)
 
-ThisBuild / githubWorkflowJavaVersions := Seq(adopt("8"), adopt("11"), adopt("17"))
+// JDK 8 (2014) is past its practical support horizon, and this project's own newer modules
+// already require 11 (zio) / 17 (kyo, formatting) to even load their dependencies' classfiles --
+// it was already the outlier, not the baseline. Two JDKs (oldest realistically supported,
+// current default LTS) bracket what users would actually run, mirroring the same choice in
+// flink-proto-confluent's CI (#36).
+ThisBuild / githubWorkflowJavaVersions := Seq(adopt("11"), adopt("17"))
 ThisBuild / githubWorkflowJobSetup ++= Seq(
   WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt"))
 )
@@ -45,7 +50,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         .Run(List(s"sbt ++$Scala213 checkAll"), name = Some("Check formatting"))
     ),
     scalas = List(Scala213),
-    javas = List(adopt("8"))
+    javas = List(adopt("17")) // bumped ahead of zio merging in (#33): its classfiles need 17 to load
   ),
   // kyo-core only publishes for Scala 3 and requires JDK 25+ at runtime (its classfiles target
   // class file version 69), so it can't share root's cross-built matrix (every other project
@@ -67,9 +72,17 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
       ),
       // scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
       // Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
-      WorkflowStep.Run(List(s"sbt ++$KyoScala3 kyo/scalafmtCheckAll"), name = Some("Check formatting")),
+      // `set ThisBuild / scalaVersion` (not `++3.8.4`) because `++` falls back to a project's
+      // listed crossScalaVersions when the requested version isn't in it, and core's own
+      // crossScalaVersions deliberately doesn't include KyoScala3 (see core's comment) -- `set`
+      // assigns scalaVersion directly, compiling core fresh under 3.8.4 without needing it
+      // listed there.
       WorkflowStep.Run(
-        List(s"sbt ++$KyoScala3 coverage kyo/test kyo/coverageAggregate"),
+        List(s"""sbt 'set ThisBuild / scalaVersion := "$KyoScala3"' kyo/scalafmtCheckAll"""),
+        name = Some("Check formatting")
+      ),
+      WorkflowStep.Run(
+        List(s"""sbt 'set ThisBuild / scalaVersion := "$KyoScala3"' coverage kyo/test kyo/coverageAggregate"""),
         name = Some("Build project")
       ),
       WorkflowStep.Use(
@@ -89,9 +102,21 @@ ThisBuild / githubWorkflowPublishTargetBranches :=
     RefPredicate.Contains(Ref.Branch("main"))
   )
 
+// Central Portal's publish endpoint intermittently 429s GitHub Actions' shared egress IP range
+// (not a credentials or volume problem -- confirmed separately: no 401/403 ever, and the same
+// request succeeds immediately from a non-GH-Actions IP). Retrying a few times with a real
+// delay between attempts rides out the rate-limit window instead of failing the whole publish
+// on the first hit.
 ThisBuild / githubWorkflowPublish := Seq(
-  WorkflowStep.Sbt(
-    List("ci-release"),
+  WorkflowStep.Use(
+    UseRef.Public("nick-fields", "retry", "v3"),
+    name = Some("Run sbt ci-release"),
+    params = Map(
+      "timeout_minutes"    -> "10",
+      "max_attempts"       -> "3",
+      "retry_wait_seconds" -> "90",
+      "command"            -> "sbt ci-release"
+    ),
     env = Map(
       "PGP_PASSPHRASE"    -> "${{ secrets.PGP_PASSPHRASE }}",
       "PGP_SECRET"        -> "${{ secrets.PGP_SECRET }}",
@@ -107,14 +132,6 @@ lazy val core = (project in file("./modules/core"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
-    // Adds KyoScala3 on top of the regular matrix's allCrossVersions (not the other way
-    // around) so `sbt ++3.8.4 kyo/...` (the "kyo" CI job, and kyo's own crossScalaVersions
-    // below) cross-builds core under exactly the Scala version kyo needs, instead of silently
-    // falling back to the default Scala3 (whose older compiler can't even read JDK 25's
-    // classfiles, which the kyo job's JDK is pinned to). This doesn't touch the regular build
-    // matrix: that's driven by `ThisBuild / crossScalaVersions` (allCrossVersions) above, a
-    // separate, more specific setting of the same key scoped to ThisBuild instead of core.
-    crossScalaVersions += KyoScala3,
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
