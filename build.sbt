@@ -38,7 +38,7 @@ ThisBuild / githubWorkflowBuild := Seq(
     name = Some("Build project")
   ),
   WorkflowStep.Use(
-    UseRef.Public("codecov", "codecov-action", "v4"),
+    UseRef.Public("codecov", "codecov-action", "v7"),
     name = Some("Upload coverage to Codecov"),
     params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
   )
@@ -62,7 +62,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         name = Some("Build project")
       ),
       WorkflowStep.Use(
-        UseRef.Public("codecov", "codecov-action", "v4"),
+        UseRef.Public("codecov", "codecov-action", "v7"),
         name = Some("Upload coverage to Codecov"),
         params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
       )
@@ -90,7 +90,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
     List(
       WorkflowStep.Checkout,
       WorkflowStep.Use(
-        UseRef.Public("actions", "setup-java", "v4"),
+        UseRef.Public("actions", "setup-java", "v6"),
         name = Some("Setup Java (temurin@25)"),
         params = Map("distribution" -> "temurin", "java-version" -> "25", "cache" -> "sbt")
       ),
@@ -115,7 +115,7 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
         name = Some("Build project")
       ),
       WorkflowStep.Use(
-        UseRef.Public("codecov", "codecov-action", "v4"),
+        UseRef.Public("codecov", "codecov-action", "v7"),
         name = Some("Upload coverage to Codecov"),
         params = Map("token" -> "${{ secrets.CODECOV_TOKEN }}")
       )
@@ -138,7 +138,7 @@ ThisBuild / githubWorkflowPublishTargetBranches :=
 // on the first hit.
 ThisBuild / githubWorkflowPublish := Seq(
   WorkflowStep.Use(
-    UseRef.Public("nick-fields", "retry", "v3"),
+    UseRef.Public("nick-fields", "retry", "v4"),
     name = Some("Run sbt ci-release"),
     params = Map(
       "timeout_minutes"    -> "10",
@@ -169,13 +169,13 @@ ThisBuild / githubWorkflowAddedJobs ++= Seq(
     List(
       WorkflowStep.Checkout,
       WorkflowStep.Use(
-        UseRef.Public("actions", "setup-java", "v4"),
+        UseRef.Public("actions", "setup-java", "v6"),
         name = Some("Setup Java (temurin@25)"),
         params = Map("distribution" -> "temurin", "java-version" -> "25", "cache" -> "sbt")
       ),
       WorkflowStep.Use(UseRef.Public("sbt", "setup-sbt", "v1"), name = Some("Setup sbt")),
       WorkflowStep.Use(
-        UseRef.Public("nick-fields", "retry", "v3"),
+        UseRef.Public("nick-fields", "retry", "v4"),
         name = Some("Run sbt ci-release (kyo)"),
         params = Map(
           "timeout_minutes"    -> "10",
