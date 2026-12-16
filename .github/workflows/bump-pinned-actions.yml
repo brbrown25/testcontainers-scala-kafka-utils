@@ -1,0 +1,68 @@
+name: Bump Pinned Actions
+
+# Keeps the GitHub Actions pinned via UseRef.Public(...) calls in build.sbt current.
+# Dependabot's github-actions ecosystem can't do this: it only reads `uses:` lines in committed
+# workflow YAML, but .github/workflows/ci.yml here is *generated* from build.sbt
+# (sbt-github-actions) -- build.sbt is the real source of truth, and every job's own
+# `githubWorkflowCheck` step rejects a committed ci.yml that disagrees with what regenerating
+# from build.sbt would produce. A PR that patched only the generated YAML would fail its own CI.
+# See .github/scripts/bump-pinned-actions.sh for the full list of tracked actions and why
+# actions/checkout itself isn't one of them.
+#
+# Opens a PR but never auto-merges, matching auto-merge-steward.yml's own policy for anything
+# touching .github/workflows/ or project/plugins.sbt: these run with the ci-release job's
+# Sonatype and signing secrets, so a person looks at each one.
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Monday, matching Scala Steward's own weekly cadence
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java (temurin@17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Check for newer pinned-action versions
+        id: check
+        run: .github/scripts/bump-pinned-actions.sh
+
+      - name: Regenerate the workflows from the updated build.sbt
+        if: steps.check.outputs.changed == 'true'
+        run: sbt githubWorkflowGenerate
+
+      - name: Open a PR
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          branch="bump-pinned-actions-$(date +%Y%m%d)"
+          git checkout -b "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add build.sbt .github/workflows/ci.yml .github/workflows/clean.yml
+          git commit -m "chore(actions): bump pinned GitHub Actions versions"
+          git push origin "$branch"
+          body="Automated: one or more actions pinned via \`UseRef.Public(...)\` in \`build.sbt\` have a newer major-version tag. See the diff for which ones moved; \`.github/workflows/ci.yml\`/\`clean.yml\` were regenerated to match."
+          body="$body"$'\n\n'"Not auto-merged (touches \`.github/workflows/\`, same policy as Scala Steward's plugin/workflow bumps) -- review the diff and confirm CI passes before merging, in case the new major version changed its own input parameters."
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main \
+            --title "chore(actions): bump pinned GitHub Actions versions" \
+            --label dependencies \
+            --body "$body"
