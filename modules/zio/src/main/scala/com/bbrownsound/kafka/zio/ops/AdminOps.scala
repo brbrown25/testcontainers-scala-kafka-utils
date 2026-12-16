@@ -4,12 +4,12 @@ import fs2.kafka.KafkaAdminClient
 import zio._
 import zio.interop.catz._
 
-import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.ce.ops.TestContainersKafka
 import com.bbrownsound.kafka.types._
 
 /**
- * A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ops.AdminOps]], specialized to ZIO's `Task`.
- * `zio.interop.catz._` supplies the `cats.effect.Async[Task]` instance core's `F[_]: Async` ops need,
+ * A ZIO-idiomatic forward of [[com.bbrownsound.kafka.ce.ops.AdminOps]], specialized to ZIO's `Task`.
+ * `zio.interop.catz._` supplies the `cats.effect.Async[Task]` instance ce's `F[_]: Async` ops need,
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait AdminOps {
@@ -37,7 +37,7 @@ trait AdminOps {
 
   /**
    * The admin client as a scoped resource: its release is registered as a `Scope` finalizer instead
-   * of threading an `fs2.Stream`/cats `Resource` through calling code. This replaces core's
+   * of threading an `fs2.Stream`/cats `Resource` through calling code. This replaces ce's
    * callback-style `withAdminClient` by design -- `ZIO.scoped { adminClient.flatMap(...) }` is the
    * idiomatic ZIO shape for "run this with a resource", so there's no forward of `withAdminClient`
    * itself here.

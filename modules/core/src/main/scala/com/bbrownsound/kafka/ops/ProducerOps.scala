@@ -1,224 +1,81 @@
 package com.bbrownsound.kafka.ops
 
-import cats.effect._
-import cats.implicits._
-import fs2.kafka.KafkaProducer
-import fs2.kafka.ProducerRecord
-import fs2.kafka.ProducerRecords
-import fs2.kafka.ProducerSettings
-import fs2.kafka.Serializer
+import org.apache.kafka.clients.producer.KafkaProducer
+import org.apache.kafka.clients.producer.ProducerRecord
+import org.apache.kafka.common.serialization.Serializer
+
+import java.util.Properties
 
 import com.bbrownsound.kafka.types._
 
-/** Wraps the producer ops an runs them using the provided IO runtime */
-trait UnsafeProducerOps extends ProducerOps {
-
-  /**
-   * Produce a String Message to a topic with an empty key
-   * @param topic
-   * @param message
-   * @param config
-   * @param runtime
-   */
-  def unsafePublishStringMessageToKafka(
-    topic: String,
-    message: String
-  )(implicit config: C, runtime: unsafe.IORuntime): Unit =
-    publishStringMessageToKafka[IO](topic, message).unsafeRunSync()
-
-  /**
-   * Produce a keyed message to the provided topic
-   * @param topic
-   * @param key
-   * @param message
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @param runtime
-   * @tparam K
-   * @tparam V
-   */
-  def unsafePublishToKafka[K, V](topic: String, key: K, message: V)(
-    implicit config: C,
-    keySerializer: Serializer[IO, K],
-    serializer: Serializer[IO, V],
-    runtime: unsafe.IORuntime
-  ): Unit = publishToKafka[IO, K, V](topic, key, message).unsafeRunSync()
-
-  /**
-   * Produce multiple messages to the provided topic
-   * @param topic
-   * @param messages
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @param runtime
-   * @tparam K
-   * @tparam V
-   */
-  def unsafePublishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
-    implicit config: C,
-    keySerializer: Serializer[IO, K],
-    serializer: Serializer[IO, V],
-    runtime: unsafe.IORuntime
-  ): Unit = publishToKafka[IO, K, V](topic, messages).unsafeRunSync()
-
-  /**
-   * Run the provided action with the producer
-   * @param body
-   * @param config
-   * @param keySerializer
-   * @param valueSerializer
-   * @param runtime
-   * @tparam K
-   * @tparam V
-   * @tparam T
-   * @return
-   */
-  def unsafeWithProducer[K, V, T](body: KafkaProducer.Metrics[IO, K, V] => T)(
-    implicit config: C,
-    keySerializer: Serializer[IO, K],
-    valueSerializer: Serializer[IO, V],
-    runtime: unsafe.IORuntime
-  ): T = withProducer[IO, K, V, T](producer => IO(body(producer))).unsafeRunSync()
-}
-
+/**
+ * Synchronous produce ops built directly on the raw Java Kafka client -- no fs2, no cats-effect.
+ * The `ce` module's `F[_]: Async` ops are a separate, thicker layer built on top of fs2-kafka;
+ * these are the neutral foundation every effect-specific module (`ce`, `zio`, `kyo`) can reach
+ * for a plain blocking call without pulling in an unrelated effect system's runtime.
+ */
 trait ProducerOps {
 
-  /**
-   * Produces a single string message to the provided topic
-   * @param topic
-   * @param message
-   * @param config
-   * @tparam F
-   * @return
-   */
-  def publishStringMessageToKafka[F[_]: Async](topic: String, message: String)(implicit config: C): F[Unit] =
-    publishToKafka[F, String, String](topic, "", message)
+  /** Produce a String message to a topic with an empty (not null) key. */
+  def publishStringMessageToKafka(topic: String, message: String)(implicit config: C): Unit =
+    publishToKafka[String, String](topic, "", message)(config, Serdes.stringSerializer, Serdes.stringSerializer)
 
-  /**
-   * Produce a keyed message to the specified topic
-   * @param topic
-   * @param key
-   * @param message
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @return
-   */
-  def publishToKafka[F[_]: Async, K, V](topic: String, key: K, message: V)(
+  /** Produce a keyed message to the given topic. */
+  def publishToKafka[K, V](topic: String, key: K, message: V)(
     implicit config: C,
-    keySerializer: Serializer[F, K],
-    serializer: Serializer[F, V]
-  ): F[Unit] =
-    publishToKafka(topic, Seq((key, message)))
+    keySerializer: Serializer[K],
+    valueSerializer: Serializer[V]
+  ): Unit = publishToKafka(topic, Seq((key, message)))
 
-  /**
-   * Given a producer record, produce to a topic
-   * @param producerRecord
-   * @param config
-   * @param serializer
-   * @tparam F
-   * @tparam V
-   * @return
-   */
-  def publishToKafka[F[_]: Async, V](
+  /** Produce a single message, as a `ProducerRecord` (String key). */
+  def publishToKafka[V](
     producerRecord: ProducerRecord[String, V]
-  )(implicit config: C, serializer: Serializer[F, V]): F[Unit] = {
-    val settings: ProducerSettings[F, String, V] = ProducerSettings(
-      keySerializer = Serializer[F, String],
-      valueSerializer = Serializer[F, V]
-    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
-    publishToKafka(
-      KafkaProducer.stream(settings),
-      ProducerRecords.one(producerRecord)
-    )
-  }
-
-  /**
-   * Produce a collection of messages to a topic
-   * @param topic
-   * @param messages
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @return
-   */
-  def publishToKafka[F[_]: Async, K, V](topic: String, messages: Seq[(K, V)])(
-    implicit config: C,
-    keySerializer: Serializer[F, K],
-    serializer: Serializer[F, V]
-  ): F[Unit] = {
-    val settings: ProducerSettings[F, K, V] = ProducerSettings(
-      keySerializer = Serializer[F, K],
-      valueSerializer = Serializer[F, V]
-    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
-    val records: Seq[ProducerRecord[K, V]] = messages.map { msg =>
-      val (k, v) = msg
-      ProducerRecord(topic, k, v)
+  )(implicit config: C, valueSerializer: Serializer[V]): Unit =
+    withProducer[String, V, Unit](Serdes.stringSerializer, valueSerializer) { producer =>
+      producer.send(producerRecord).get()
+      ()
     }
-    publishToKafka(
-      KafkaProducer.stream(settings),
-      ProducerRecords(records.toList)
-    )
+
+  /** Produce multiple messages to the given topic. */
+  def publishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
+    implicit config: C,
+    keySerializer: Serializer[K],
+    valueSerializer: Serializer[V]
+  ): Unit =
+    withProducer[K, V, Unit](keySerializer, valueSerializer) { producer =>
+      messages.foreach { case (key, value) => producer.send(new ProducerRecord[K, V](topic, key, value)).get() }
+    }
+
+  /**
+   * A new producer. Unlike `withProducer`, the caller is responsible for calling `.close()` on
+   * it themselves -- this is the escape hatch for callers managing the producer's lifetime
+   * another way (e.g. threading it through another effect type's own resource abstraction).
+   */
+  def producer[K, V](
+    implicit config: C,
+    keySerializer: Serializer[K],
+    valueSerializer: Serializer[V]
+  ): KafkaProducer[K, V] = {
+    val props = new Properties()
+    props.put("bootstrap.servers", config.bootstrapServer)
+    config.customProducerProperties.foreach { case (k, v) => props.put(k, v) }
+    new KafkaProducer[K, V](props, keySerializer, valueSerializer)
   }
 
-  /**
-   * The producer as a `Resource`, for callers that manage the resource's lifetime themselves
-   * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
-   * callback.
-   */
-  def producerResource[F[_]: Async, K, V](
+  /** Run `body` with a producer, closing it afterwards. */
+  def withProducer[K, V, T](body: KafkaProducer[K, V] => T)(
     implicit config: C,
-    keySerializer: Serializer[F, K],
-    valueSerializer: Serializer[F, V]
-  ): Resource[F, KafkaProducer.Metrics[F, K, V]] = {
-    val settings = ProducerSettings(
-      keySerializer = keySerializer,
-      valueSerializer = valueSerializer
-    ).withBootstrapServers(config.bootstrapServer).withProperties(config.customProducerProperties)
-    KafkaProducer.stream(settings).compile.resource.lastOrError
+    keySerializer: Serializer[K],
+    valueSerializer: Serializer[V]
+  ): T = withProducer(keySerializer, valueSerializer)(body)
+
+  private def withProducer[K, V, T](keySerializer: Serializer[K], valueSerializer: Serializer[V])(
+    body: KafkaProducer[K, V] => T
+  )(implicit config: C): T = {
+    val p = producer(config, keySerializer, valueSerializer)
+    try body(p)
+    finally p.close()
   }
-
-  /**
-   * Given a body do some work with a producer and return a result
-   * @param body
-   * @param config
-   * @param keySerializer
-   * @param valueSerializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @tparam T
-   * @return
-   */
-  def withProducer[F[_]: Async, K, V, T](body: KafkaProducer.Metrics[F, K, V] => F[T])(
-    implicit config: C,
-    keySerializer: Serializer[F, K],
-    valueSerializer: Serializer[F, V]
-  ): F[T] = producerResource[F, K, V].use(body)
-
-  /**
-   * Publish the provided records to a topic
-   * @param kafkaProducer
-   * @param records
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @return
-   */
-  private def publishToKafka[F[_]: Async, K, V](
-    kafkaProducer: fs2.Stream[F, KafkaProducer.Metrics[F, K, V]],
-    records: ProducerRecords[Unit, K, V]
-  ): F[Unit] =
-    kafkaProducer
-      .evalMap(producer => producer.produce(records).flatten)
-      .compile
-      .drain
 }
+
+object ProducerOps extends ProducerOps

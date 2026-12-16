@@ -4,11 +4,11 @@ import cats.effect.IO
 import fs2.kafka.KafkaAdminClient
 import kyo.*
 
-import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.ce.ops.TestContainersKafka
 import com.bbrownsound.kafka.types.*
 
 /**
- * A direct-style forward of [[com.bbrownsound.kafka.ops.AdminOps]]: every method calls core's
+ * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.AdminOps]]: every method calls ce's
  * `F[_]: Async` ops instantiated at `cats.effect.IO`, then lifts the resulting `IO[A]` into Kyo's
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
@@ -37,7 +37,7 @@ trait AdminOps {
 
   /**
    * Run `body` with the admin client; the Kyo->IO run boundary is crossed only here, at the edge
-   * of this call, same as core's `Unsafe*` trait crosses to `IO` only once per call.
+   * of this call, same as ce's `Unsafe*` trait crosses to `IO` only once per call.
    */
   def withAdminClient[T](body: KafkaAdminClient[IO] => T < (Abort[Throwable] & Async))(
     implicit config: C

@@ -39,6 +39,11 @@ object Dependencies {
   lazy val kyoCore             = "io.getkyo"              %% "kyo-core"                   % Versions.kyo
   lazy val kyoCats             = "io.getkyo"              %% "kyo-cats"                   % Versions.kyo
   lazy val coreDeps = Seq(
+    kafkaClients,
+    collectionsCompat
+  )
+
+  lazy val ceDeps = Seq(
     catsCore,
     catsEffect,
     fs2Core,
