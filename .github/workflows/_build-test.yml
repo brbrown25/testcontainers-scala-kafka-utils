@@ -1,0 +1,164 @@
+name: Build and Test (reusable)
+
+# Holds the actual build/test/format job definitions. Called by both pr-checks.yml
+# (pull_request trigger) and ci.yml (push-to-main trigger) so the two don't hand-duplicate the
+# same steps -- see issue #47.
+
+on:
+  workflow_call:
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    name: Build and Test
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        scala: [2.12.17, 2.13.18, 3.3.9]
+        java: [adopt-hotspot@11, adopt-hotspot@17]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java (adopt-hotspot@11)
+        if: matrix.java == 'adopt-hotspot@11'
+        uses: actions/setup-java@v6
+        with:
+          distribution: adopt-hotspot
+          java-version: 11
+          cache: sbt
+
+      - name: Setup Java (adopt-hotspot@17)
+        if: matrix.java == 'adopt-hotspot@17'
+        uses: actions/setup-java@v6
+        with:
+          distribution: adopt-hotspot
+          java-version: 17
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      # Works around testcontainers/testcontainers-java#11212: Docker raised its minimum accepted
+      # API version, and this project's 2022-era testcontainers dependency defaults to an old one.
+      - name: Work around Docker's raised minimum API version (testcontainers-java#11212)
+        run: echo 'api.version=1.44' > ~/.docker-java.properties
+
+      - name: Build project
+        run: sbt "++ ${{ matrix.scala }}" coverage core/test core/coverageAggregate
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # zio's own classfiles need JDK 17 to even load (confirmed empirically: a JDK 11 run throws
+  # UnsupportedClassVersionError loading zio.internal.MutableQueueFieldsPadding, class file
+  # version 61 -- zio ships some classes at a newer bytecode target than others), so it's not
+  # part of the regular 11/17 matrix above (which only tests `core`) -- it gets its own job here,
+  # pinned to JDK 17, across the same Scala cross-versions as core.
+  zio:
+    name: Build and Test (ZIO)
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        scala: [2.12.17, 2.13.18, 3.3.9]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java (adopt-hotspot@17)
+        uses: actions/setup-java@v6
+        with:
+          distribution: adopt-hotspot
+          java-version: 17
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Work around Docker's raised minimum API version (testcontainers-java#11212)
+        run: echo 'api.version=1.44' > ~/.docker-java.properties
+
+      - name: Build project
+        run: sbt "++ ${{ matrix.scala }}" coverage zio/test zio/coverageAggregate
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  formatting:
+    name: Check formatting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # zio's classfiles need JDK 17+ to load, see the "zio" job above -- scalafix's semantic
+      # typechecking here loads the same classpath, so it needs the same JDK.
+      - name: Setup Java (adopt-hotspot@17)
+        uses: actions/setup-java@v6
+        with:
+          distribution: adopt-hotspot
+          java-version: 17
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      # some scalafix rules are Scala-2-only, so formatting is checked once, on 2.13, not per
+      # cross-version.
+      - name: Check formatting
+        run: sbt ++2.13.18 checkAll
+
+  # kyo-core only publishes for Scala 3 and requires JDK 25+ at runtime (its classfiles target
+  # class file version 69), so it can't share the main matrix (every other project only needs
+  # JDK 11/17) -- it gets its own job, on its own JDK.
+  kyo:
+    name: Build and Test (Kyo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (fast)
+        uses: actions/checkout@v4
+
+      - name: Setup Java (temurin@25)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Work around Docker's raised minimum API version (testcontainers-java#11212)
+        run: echo 'api.version=1.44' > ~/.docker-java.properties
+
+      # scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
+      # Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
+      # `set ThisBuild / scalaVersion` (not `++3.8.4`) because `++` falls back to a project's
+      # listed crossScalaVersions when the requested version isn't in it, and core's own
+      # crossScalaVersions deliberately doesn't include 3.8.4 (it would leak into ci-release's
+      # own cross-publish and collide with kyo's Maven coordinate) -- `set` assigns scalaVersion
+      # directly, compiling core fresh under 3.8.4 without needing it listed there.
+      - name: Check formatting
+        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/scalafmtCheckAll
+
+      - name: Build project
+        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' coverage kyo/test kyo/coverageAggregate
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}

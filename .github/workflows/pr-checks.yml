@@ -1,0 +1,14 @@
+name: PR Checks
+
+# Owns all pull-request signal. ci.yml is push-only, so nothing here is a repeat of it -- see
+# issue #47 (the combined pull_request+push trigger on one job set used to produce two runs of
+# the same job name per push to an open PR branch).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build-test:
+    uses: ./.github/workflows/_build-test.yml
+    secrets: inherit

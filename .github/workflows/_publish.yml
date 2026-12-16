@@ -1,0 +1,88 @@
+name: Publish (reusable)
+
+# Holds the actual publish job definitions, called by both publish-snapshot.yml (after a
+# successful push-to-main CI run) and release.yml (a pushed `v*` tag). Both call sites gate on
+# the underlying commit already having passed CI -- publish-snapshot.yml via workflow_run's own
+# success condition, release.yml because a tag is only ever pushed against a commit already on
+# main (which already ran ci.yml) -- so neither needs its own test step first.
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    name: Publish Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java (adopt-hotspot@11)
+        uses: actions/setup-java@v6
+        with:
+          distribution: adopt-hotspot
+          java-version: 11
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      # Central Portal's publish endpoint intermittently 429s GitHub Actions' shared egress IP
+      # range (not a credentials or volume problem -- confirmed separately: no 401/403 ever, and
+      # the same request succeeds immediately from a non-GH-Actions IP). Retrying a few times
+      # with a real delay between attempts rides out the rate-limit window instead of failing
+      # the whole publish on the first hit.
+      - name: Run sbt ci-release
+        uses: nick-fields/retry@v4
+        env:
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+          PGP_SECRET: ${{ secrets.PGP_SECRET }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 90
+          command: sbt ci-release
+
+  # kyo isn't aggregated under root (see _build-test.yml's "kyo" job comment), so the publish job
+  # above -- whose `ci-release` cross-publishes via `+publish`/`+publishSigned`, which only
+  # reaches root's aggregated children -- never touches it. Scoped `+kyo/publish` (not unscoped
+  # `+publish`) cross-builds over *kyo's own* crossScalaVersions (just 3.8.4), not core/zio's, so
+  # this can't collide with or duplicate their publish. Needs its own JDK (25) since kyo depends
+  # on kyo-core's own classfiles, which need JDK 25 to load even just to compile against them.
+  publish-kyo:
+    name: Publish Artifacts (Kyo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (fast)
+        uses: actions/checkout@v4
+
+      - name: Setup Java (temurin@25)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Run sbt ci-release (kyo)
+        uses: nick-fields/retry@v4
+        env:
+          # Overrides sbt-ci-release's own default commands (+publish / +publishSigned) to scope
+          # them to kyo instead of running unscoped at root.
+          CI_SNAPSHOT_RELEASE: +kyo/publish
+          CI_RELEASE: +kyo/publishSigned
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+          PGP_SECRET: ${{ secrets.PGP_SECRET }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 90
+          command: sbt ci-release
