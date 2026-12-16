@@ -1,0 +1,25 @@
+name: Release
+
+# Triggered ONLY by a pushed `v*` tag -- explicitly not also on `push: branches` or
+# `release: [created]`, to avoid a double-trigger race against the same Sonatype staging repo
+# (same reasoning as flink-proto-confluent's release.yml). sbt-ci-release's own `ci-release`
+# command detects the exact-tag ref itself (via sbt-dynver) and runs the signed-release flow
+# instead of a snapshot publish; no separate "is this a release" branching is needed here.
+#
+# Note for history: the previous sbt-github-actions-generated setup never actually exercised
+# this path. `githubWorkflowPublishTargetBranches` included a tag predicate, but nothing ever
+# set `githubWorkflowTargetTags`, so the generated `on: push: branches: ['**']` trigger could
+# never match a tag ref in the first place -- the publish job's tag-matching `if:` was dead code.
+# This is the first version of this workflow that can actually fire on a tag push.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: ./.github/workflows/_publish.yml
+    secrets: inherit

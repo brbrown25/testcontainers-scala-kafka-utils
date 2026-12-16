@@ -1,0 +1,18 @@
+version: 2
+
+updates:
+  # GitHub Actions. Scala/sbt dependencies are tracked by Scala Steward (see
+  # auto-merge-steward.yml), not Dependabot -- Dependabot has no sbt ecosystem. This is scoped to
+  # the one ecosystem Dependabot actually covers for this project: the `uses:` pins in the
+  # workflow files themselves, now that they're hand-maintained (not generated -- see issue #47).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "deps(actions)"

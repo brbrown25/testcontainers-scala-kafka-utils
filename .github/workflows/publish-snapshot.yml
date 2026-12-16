@@ -1,0 +1,21 @@
+name: Publish Snapshot
+
+# Gated on a *successful* CI run for the same commit (not re-running tests) -- separate from
+# ci.yml itself, mirroring flink-proto-confluent's split. workflow_dispatch lets this be run by
+# hand if a publish needs retrying without re-running the whole build.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    uses: ./.github/workflows/_publish.yml
+    secrets: inherit
