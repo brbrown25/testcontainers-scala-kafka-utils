@@ -170,7 +170,7 @@ trait ProducerOps {
    */
   private def publishToKafka[F[_]: Async, K, V](
     kafkaProducer: fs2.Stream[F, KafkaProducer.Metrics[F, K, V]],
-    records: ProducerRecords[Unit, K, V]
+    records: ProducerRecords[K, V]
   ): F[Unit] =
     kafkaProducer
       .evalMap(producer => producer.produce(records).flatten)
