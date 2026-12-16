@@ -246,8 +246,14 @@ trait ConsumerOps {
         ).withBootstrapServers(config.bootstrapServer).withProperties(consumerProperties)
         KafkaConsumer
           .stream(settings)
-          .subscribe(topicsNel)
-          .records
+          // Not `.subscribe(topicsNel).records` (fs2-kafka's StreamOps extension): fs2-core
+          // 3.16.0 added its own `Stream.subscribe(Flow.Subscriber[A])` member method, which
+          // wins over the extension since Scala always prefers a type's own member over an
+          // extension method of the same name, regardless of whether the argument types match.
+          // Calling `subscribe` on the `KafkaConsumer` value itself (not the `Stream`) sidesteps
+          // the collision entirely.
+          .evalTap(_.subscribe(topicsNel))
+          .flatMap(_.records)
           .interruptAfter(timeout)
           .take(number)
           .map { committable =>
