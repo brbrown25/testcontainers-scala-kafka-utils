@@ -83,7 +83,11 @@ trait ConsumerOps {
     number: Int,
     autoCommit: Boolean = false,
     timeout: FiniteDuration = 5.seconds
-  )(implicit config: C, keyDeserializer: Deserializer[K], valueDeserializer: Deserializer[V]): Map[String, List[(K, V)]] = {
+  )(
+    implicit config: C,
+    keyDeserializer: Deserializer[K],
+    valueDeserializer: Deserializer[V]
+  ): Map[String, List[(K, V)]] = {
     require(topics.nonEmpty, "topics must not be empty")
     withConsumer[K, V, Map[String, List[(K, V)]]](keyDeserializer, valueDeserializer, autoCommit) { consumer =>
       consumer.subscribe(topics.asJava)
@@ -91,7 +95,7 @@ trait ConsumerOps {
       val deadline  = System.nanoTime() + timeout.toNanos
       while (collected.size < number && System.nanoTime() < deadline) {
         val remaining = Duration.ofNanos(math.max(0L, deadline - System.nanoTime()))
-        val records    = consumer.poll(remaining)
+        val records   = consumer.poll(remaining)
         records.asScala.foreach { record =>
           if (collected.size < number) collected += ((record.topic(), record.key(), record.value()))
         }
@@ -126,7 +130,11 @@ trait ConsumerOps {
     valueDeserializer: Deserializer[V]
   ): T = withConsumer(keyDeserializer, valueDeserializer, autoCommit = false)(body)
 
-  private def withConsumer[K, V, T](keyDeserializer: Deserializer[K], valueDeserializer: Deserializer[V], autoCommit: Boolean)(
+  private def withConsumer[K, V, T](
+    keyDeserializer: Deserializer[K],
+    valueDeserializer: Deserializer[V],
+    autoCommit: Boolean
+  )(
     body: KafkaConsumer[K, V] => T
   )(implicit config: C): T = {
     val c = consumer[K, V](autoCommit)(config, keyDeserializer, valueDeserializer)

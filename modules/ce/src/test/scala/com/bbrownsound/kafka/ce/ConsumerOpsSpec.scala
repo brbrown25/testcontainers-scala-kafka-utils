@@ -154,6 +154,54 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     }
   }
 
+  test("unsafeConsumeFirstMessageFrom / unsafeConsumeNumberMessagesFrom read values via core's blocking ops") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic                                      = newTopic()
+      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topic, List("k1" -> "v1", "k2" -> "v2"))
+      assertEquals(UnsafeTestContainersKafka.unsafeConsumeFirstMessageFrom[String](topic), "v1")
+      assertEquals(
+        UnsafeTestContainersKafka.unsafeConsumeNumberMessagesFrom[String](topic, 2).sorted,
+        List("v1", "v2")
+      )
+    }
+  }
+
+  test("unsafeWithConsumer exposes core's raw consumer for ad-hoc subscribe/poll calls") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(
+        kafka.bootstrapServers,
+        customConsumerProperties = Map(
+          ConsumerConfig.GROUP_ID_CONFIG          -> s"unsafe-with-consumer-${UUID.randomUUID()}",
+          ConsumerConfig.AUTO_OFFSET_RESET_CONFIG -> "earliest"
+        )
+      )
+      val topic = newTopic()
+      UnsafeTestContainersKafka.unsafePublishStringMessageToKafka(topic, "ad-hoc")
+      val received = UnsafeTestContainersKafka.unsafeWithConsumer[String, String, List[String]] { consumer =>
+        consumer.subscribe(java.util.Collections.singletonList(topic))
+        Iterator
+          .continually(consumer.poll(java.time.Duration.ofSeconds(1)))
+          .take(30)
+          .map(_.records(topic).iterator())
+          .collectFirst { case it if it.hasNext => List(it.next().value()) }
+          .getOrElse(Nil)
+      }
+      assertEquals(received, List("ad-hoc"))
+    }
+  }
+
+  test("consumeNumberMessagesFromTopics fails in F, without touching the broker, when given no topics") {
+    implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig("localhost:0")
+    TestContainersKafka
+      .consumeNumberMessagesFromTopics[IO, String](Set.empty, 1)
+      .attempt
+      .map {
+        case Left(e: IllegalArgumentException) => assertEquals(e.getMessage, "topics must not be empty")
+        case other                             => fail(s"expected IllegalArgumentException, got $other")
+      }
+  }
+
   test("withConsumer exposes the underlying consumer for ad-hoc subscribe/poll calls") {
     withContainers { kafka =>
       // withConsumer is a raw escape hatch: unlike the consume* helpers, it sets no group.id or

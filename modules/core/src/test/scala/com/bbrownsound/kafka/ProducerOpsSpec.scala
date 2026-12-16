@@ -50,7 +50,7 @@ class ProducerOpsSpec extends FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                      = new ProducerRecord[String, String](topic, "key", "value")
+      val record                                     = new ProducerRecord[String, String](topic, "key", "value")
       TestContainersKafka.publishToKafka(record)
       val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
       assertEquals(received, ("key", "value"))
@@ -74,7 +74,7 @@ class ProducerOpsSpec extends FunSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val p                                           = TestContainersKafka.producer[String, String]
+      val p                                          = TestContainersKafka.producer[String, String]
       try p.send(new ProducerRecord(topic, "key", "value")).get()
       finally p.close()
       val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)

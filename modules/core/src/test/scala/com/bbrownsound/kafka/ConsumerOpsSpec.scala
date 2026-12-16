@@ -71,8 +71,9 @@ class ConsumerOpsSpec extends FunSuite with TestContainerForAll {
       val topicB                                     = newTopic()
       TestContainersKafka.publishToKafka(topicA, "a-key", "a-value")
       TestContainersKafka.publishToKafka(topicB, "b-key", "b-value")
-      val byTopic      = TestContainersKafka.consumeNumberMessagesFromTopics[String](Set(topicA, topicB), 2)
-      val keyedByTopic = TestContainersKafka.consumeNumberKeyedMessagesFromTopics[String, String](Set(topicA, topicB), 2)
+      val byTopic = TestContainersKafka.consumeNumberMessagesFromTopics[String](Set(topicA, topicB), 2)
+      val keyedByTopic =
+        TestContainersKafka.consumeNumberKeyedMessagesFromTopics[String, String](Set(topicA, topicB), 2)
       assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
       assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
       assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
@@ -125,7 +126,7 @@ class ConsumerOpsSpec extends FunSuite with TestContainerForAll {
         var result: String = null
         while (result == null) {
           val records = consumer.poll(Duration.ofSeconds(5))
-          val it       = records.iterator()
+          val it      = records.iterator()
           if (it.hasNext) result = it.next().value()
         }
         result
@@ -146,7 +147,7 @@ class ConsumerOpsSpec extends FunSuite with TestContainerForAll {
           var result: String = null
           while (result == null) {
             val records = c.poll(Duration.ofSeconds(5))
-            val it       = records.iterator()
+            val it      = records.iterator()
             if (it.hasNext) result = it.next().value()
           }
           result
