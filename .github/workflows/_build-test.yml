@@ -12,6 +12,10 @@ permissions:
 
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Same mirror-first resolution as _publish.yml (see .github/sbt/repositories): repo1.maven.org
+  # and repo.scala-sbt.org rate-limit GitHub Actions' shared egress IPs (HTTP 429), which has
+  # failed jobs before they ran a test -- e.g. the sbt launcher unable to fetch sbt itself.
+  SBT_OPTS: -Dsbt.override.build.repos=true -Dsbt.repository.config=.github/sbt/repositories
 
 jobs:
   build:
