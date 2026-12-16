@@ -12,6 +12,14 @@ on:
 permissions:
   contents: read
 
+# Resolve dependencies through Google's Maven Central mirror before repo1.maven.org (see
+# .github/sbt/repositories). `+publish` cross-builds 2.12/2.13/3, and the restored setup-java
+# cache only holds whichever Scala version's CI job saved it first, so the rest resolve cold;
+# repo1 answered those with HTTP 429 on every retry attempt and the publish never ran. Only
+# resolution changes: sbt-ci-release still publishes to Sonatype Central as before.
+env:
+  SBT_OPTS: -Dsbt.override.build.repos=true -Dsbt.repository.config=.github/sbt/repositories
+
 jobs:
   publish:
     name: Publish Artifacts
