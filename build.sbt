@@ -27,8 +27,19 @@ lazy val core = (project in file("./modules/core"))
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
-lazy val zio = (project in file("./modules/zio"))
+lazy val ce = (project in file("./modules/ce"))
   .dependsOn(core)
+  .settings(
+    name := "testcontainers-scala-kafka-utils-ce",
+    (publish / skip) := false,
+    coverageMinimumStmtTotal := 80,
+    coverageFailOnMinimum := true,
+    coverageScalacPluginVersion := "2.5.0", // see core's settings above
+    libraryDependencies ++= (Dependencies.ceDeps ++ Dependencies.testDeps)
+  )
+
+lazy val zio = (project in file("./modules/zio"))
+  .dependsOn(core, ce)
   .settings(
     name := "testcontainers-scala-kafka-utils-zio",
     (publish / skip) := false,
@@ -39,7 +50,7 @@ lazy val zio = (project in file("./modules/zio"))
   )
 
 lazy val kyo = (project in file("./modules/kyo"))
-  .dependsOn(core)
+  .dependsOn(core, ce)
   .settings(
     name := "testcontainers-scala-kafka-utils-kyo",
     (publish / skip) := false,
@@ -47,9 +58,9 @@ lazy val kyo = (project in file("./modules/kyo"))
     // definition above) -- the "kyo" CI job reaches it via `sbt 'set ThisBuild / scalaVersion
     // := "3.8.4"' kyo/...`, not `++3.8.4` (sbt's cross-build command needs the version listed
     // in crossScalaVersions, or it silently falls back; `set` assigns scalaVersion directly,
-    // sidestepping that). That reaches core too (which kyo depends on), so core gets rebuilt
-    // fresh under 3.8.4 within that isolated invocation; the main build matrix's separate job
-    // runs (Scala3 = 3.3.9) are unaffected.
+    // sidestepping that). That reaches core and ce too (which kyo depends on), so both get
+    // rebuilt fresh under 3.8.4 within that isolated invocation; the main build matrix's
+    // separate job runs (Scala3 = 3.3.9) are unaffected.
     crossScalaVersions := Seq(KyoScala3),
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
@@ -63,7 +74,7 @@ lazy val root = project
     (publish / skip) := true,
     coverageScalacPluginVersion := "2.5.0" // see core's settings above
   )
-  .aggregate(core, zio)
+  .aggregate(core, ce, zio)
 
 inThisBuild(
   List(

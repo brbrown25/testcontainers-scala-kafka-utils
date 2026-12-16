@@ -6,11 +6,11 @@ import fs2.kafka.ProducerRecord
 import fs2.kafka.Serializer
 import kyo.*
 
-import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.ce.ops.TestContainersKafka
 import com.bbrownsound.kafka.types.*
 
 /**
- * A direct-style forward of [[com.bbrownsound.kafka.ops.ProducerOps]]: every method calls core's
+ * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.ProducerOps]]: every method calls ce's
  * `F[_]: Async` ops instantiated at `cats.effect.IO`, then lifts the resulting `IO[A]` into Kyo's
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
@@ -41,7 +41,7 @@ trait ProducerOps {
 
   /**
    * Run `body` with the producer; the Kyo->IO run boundary is crossed only here, at the edge of
-   * this call, same as core's `Unsafe*` trait crosses to `IO` only once per call.
+   * this call, same as ce's `Unsafe*` trait crosses to `IO` only once per call.
    */
   def withProducer[K, V, T](body: KafkaProducer.Metrics[IO, K, V] => T < (Abort[Throwable] & Async))(
     implicit config: C,

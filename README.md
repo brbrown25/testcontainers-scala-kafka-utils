@@ -1,6 +1,7 @@
 # testcontainers-scala-kafka-utils
 
 [![Maven Central (core)](https://img.shields.io/maven-central/v/com.bbrownsound/testcontainers-scala-kafka-utils-core_2.13?label=maven%20central%20%28core%29)](https://central.sonatype.com/artifact/com.bbrownsound/testcontainers-scala-kafka-utils-core_2.13)
+[![Maven Central (ce)](https://img.shields.io/maven-central/v/com.bbrownsound/testcontainers-scala-kafka-utils-ce_2.13?label=maven%20central%20%28ce%29)](https://central.sonatype.com/artifact/com.bbrownsound/testcontainers-scala-kafka-utils-ce_2.13)
 [![Maven Central (zio)](https://img.shields.io/maven-central/v/com.bbrownsound/testcontainers-scala-kafka-utils-zio_2.13?label=maven%20central%20%28zio%29)](https://central.sonatype.com/artifact/com.bbrownsound/testcontainers-scala-kafka-utils-zio_2.13)
 [![Maven Central (kyo)](https://img.shields.io/maven-central/v/com.bbrownsound/testcontainers-scala-kafka-utils-kyo_3?label=maven%20central%20%28kyo%29)](https://central.sonatype.com/artifact/com.bbrownsound/testcontainers-scala-kafka-utils-kyo_3)
 [![Snapshots](https://img.shields.io/badge/snapshots-Sonatype%20Central-green)](https://central.sonatype.com/repository/maven-snapshots/)

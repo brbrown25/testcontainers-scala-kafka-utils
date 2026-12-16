@@ -8,11 +8,11 @@ import kyo.*
 import scala.concurrent.duration.FiniteDuration
 import scala.concurrent.duration.DurationInt
 
-import com.bbrownsound.kafka.ops.TestContainersKafka
+import com.bbrownsound.kafka.ce.ops.TestContainersKafka
 import com.bbrownsound.kafka.types.*
 
 /**
- * A direct-style forward of [[com.bbrownsound.kafka.ops.ConsumerOps]]: every method calls core's
+ * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.ConsumerOps]]: every method calls ce's
  * `F[_]: Async` ops instantiated at `cats.effect.IO`, then lifts the resulting `IO[A]` into Kyo's
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
@@ -97,7 +97,7 @@ trait ConsumerOps {
 
   /**
    * Run `body` with the consumer; the Kyo->IO run boundary is crossed only here, at the edge of
-   * this call, same as core's `Unsafe*` trait crosses to `IO` only once per call.
+   * this call, same as ce's `Unsafe*` trait crosses to `IO` only once per call.
    */
   def withConsumer[K, V, T](body: KafkaConsumer[IO, K, V] => T < (Abort[Throwable] & Async))(
     implicit config: C,

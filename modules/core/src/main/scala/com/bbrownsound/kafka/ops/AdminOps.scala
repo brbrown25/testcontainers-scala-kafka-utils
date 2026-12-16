@@ -1,76 +1,64 @@
 package com.bbrownsound.kafka.ops
 
-import cats.effect._
-import fs2.kafka._
+import org.apache.kafka.clients.admin.Admin
+import org.apache.kafka.clients.admin.AdminClientConfig
 import org.apache.kafka.clients.admin.NewTopic
 
 import scala.jdk.CollectionConverters._
 
+import java.util.Properties
+
 import com.bbrownsound.kafka.types._
 
-trait UnsafeAdminOps extends AdminOps {
-  def unsafeCreateCustomTopics(
-    topics: List[String],
-    topicConfig: Map[String, String] = Map.empty,
-    partitions: Int = 1,
-    replicationFactor: Int = 1
-  )(implicit config: C, runtime: unsafe.IORuntime): Unit =
-    createCustomTopics[IO](topics, topicConfig, partitions, replicationFactor).unsafeRunSync()
-
-  def unsafeCreateCustomTopic(
-    topic: String,
-    topicConfig: Map[String, String] = Map.empty,
-    partitions: Int = 1,
-    replicationFactor: Int = 1
-  )(implicit config: C, runtime: unsafe.IORuntime): Unit =
-    createCustomTopic[IO](topic, topicConfig, partitions, replicationFactor).unsafeRunSync()
-
-  def unsafeDeleteTopic(topic: String)(implicit config: C, runtime: unsafe.IORuntime): Unit =
-    deleteTopic[IO](topic).unsafeRunSync()
-
-  def unsafeDeleteTopics(topics: List[String])(implicit config: C, runtime: unsafe.IORuntime): Unit =
-    deleteTopics[IO](topics).unsafeRunSync()
-}
-
+/**
+ * Synchronous topic-admin ops built directly on the raw Java Kafka client -- no fs2, no
+ * cats-effect. See [[ProducerOps]] for why this exists alongside the `ce` module's `F[_]: Async`
+ * ops.
+ */
 trait AdminOps {
-  def createCustomTopics[F[_]: Async](
+  def createCustomTopics(
     topics: List[String],
     topicConfig: Map[String, String] = Map.empty,
     partitions: Int = 1,
     replicationFactor: Int = 1
-  )(implicit config: C): F[Unit] =
-    withAdminClient { (adminClient: KafkaAdminClient[F]) =>
+  )(implicit config: C): Unit =
+    withAdminClient { adminClient =>
       val newTopics = topics.map(new NewTopic(_, partitions, replicationFactor.toShort).configs(topicConfig.asJava))
-      adminClient.createTopics(newTopics)
+      adminClient.createTopics(newTopics.asJava).all().get()
+      ()
     }
 
-  def createCustomTopic[F[_]: Async](
+  def createCustomTopic(
     topic: String,
     topicConfig: Map[String, String] = Map.empty,
     partitions: Int = 1,
     replicationFactor: Int = 1
-  )(implicit config: C): F[Unit] =
-    withAdminClient { (adminClient: KafkaAdminClient[F]) =>
-      val newTopic = new NewTopic(topic, partitions, replicationFactor.toShort).configs(topicConfig.asJava)
-      adminClient.createTopic(newTopic)
+  )(implicit config: C): Unit = createCustomTopics(List(topic), topicConfig, partitions, replicationFactor)
+
+  def deleteTopic(topic: String)(implicit config: C): Unit = deleteTopics(List(topic))
+
+  def deleteTopics(topics: List[String])(implicit config: C): Unit =
+    withAdminClient { adminClient =>
+      adminClient.deleteTopics(topics.asJava).all().get()
+      ()
     }
-
-  def deleteTopic[F[_]: Async](topic: String)(implicit config: C): F[Unit] =
-    withAdminClient((adminClient: KafkaAdminClient[F]) => adminClient.deleteTopic(topic))
-
-  def deleteTopics[F[_]: Async](topics: List[String])(implicit config: C): F[Unit] =
-    withAdminClient((adminClient: KafkaAdminClient[F]) => adminClient.deleteTopics(topics))
 
   /**
-   * The admin client as a `Resource`, for callers that manage the resource's lifetime themselves
-   * (e.g. converting it to another effect type's own scope/resource abstraction) instead of a
-   * callback.
+   * A new admin client. Unlike `withAdminClient`, the caller is responsible for calling
+   * `.close()` on it themselves.
    */
-  def adminClientResource[F[_]: Async](implicit config: C): Resource[F, KafkaAdminClient[F]] =
-    KafkaAdminClient.stream[F](AdminClientSettings(config.bootstrapServer)).compile.resource.lastOrError
+  def adminClient(implicit config: C): Admin = {
+    val props = new Properties()
+    props.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrapServer)
+    Admin.create(props)
+  }
 
-  def withAdminClient[F[_]: Async, T](
-    body: KafkaAdminClient[F] => F[T]
-  )(implicit config: C): F[T] =
-    adminClientResource[F].use(body)
+  /** Run `body` with an admin client, closing it afterwards. */
+  def withAdminClient[T](body: Admin => T)(implicit config: C): T = {
+    val client = adminClient
+    try body(client)
+    finally client.close()
+  }
 }
+
+object AdminOps extends AdminOps

@@ -53,7 +53,7 @@ jobs:
         run: echo 'api.version=1.44' > ~/.docker-java.properties
 
       - name: Build project
-        run: sbt "++ ${{ matrix.scala }}" coverage core/test core/coverageAggregate
+        run: sbt "++ ${{ matrix.scala }}" coverage core/test ce/test core/coverageAggregate ce/coverageAggregate
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
@@ -63,8 +63,8 @@ jobs:
   # zio's own classfiles need JDK 17 to even load (confirmed empirically: a JDK 11 run throws
   # UnsupportedClassVersionError loading zio.internal.MutableQueueFieldsPadding, class file
   # version 61 -- zio ships some classes at a newer bytecode target than others), so it's not
-  # part of the regular 11/17 matrix above (which only tests `core`) -- it gets its own job here,
-  # pinned to JDK 17, across the same Scala cross-versions as core.
+  # part of the regular 11/17 matrix above (which only tests `core`/`ce`) -- it gets its own job
+  # here, pinned to JDK 17, across the same Scala cross-versions as core/ce.
   zio:
     name: Build and Test (ZIO)
     strategy:
@@ -151,10 +151,10 @@ jobs:
       # scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
       # Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
       # `set ThisBuild / scalaVersion` (not `++3.8.4`) because `++` falls back to a project's
-      # listed crossScalaVersions when the requested version isn't in it, and core's own
-      # crossScalaVersions deliberately doesn't include 3.8.4 (it would leak into ci-release's
+      # listed crossScalaVersions when the requested version isn't in it, and core/ce's own
+      # crossScalaVersions deliberately don't include 3.8.4 (it would leak into ci-release's
       # own cross-publish and collide with kyo's Maven coordinate) -- `set` assigns scalaVersion
-      # directly, compiling core fresh under 3.8.4 without needing it listed there.
+      # directly, compiling core/ce fresh under 3.8.4 without needing it listed there.
       - name: Check formatting
         run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/scalafmtCheckAll
 

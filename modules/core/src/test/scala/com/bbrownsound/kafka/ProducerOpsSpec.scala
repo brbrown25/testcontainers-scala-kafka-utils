@@ -1,19 +1,16 @@
 package com.bbrownsound.kafka
 
-import cats.effect.IO
 import com.dimafeng.testcontainers.KafkaContainer
 import com.dimafeng.testcontainers.munit.TestContainerForAll
-import fs2.kafka.ProducerRecord
-import fs2.kafka.ProducerRecords
-import fs2.kafka.ProducerResult
-import munit.CatsEffectSuite
+import munit.FunSuite
+import org.apache.kafka.clients.producer.ProducerRecord
 
 import java.util.UUID
 
+import com.bbrownsound.kafka.ops.Serdes._
 import com.bbrownsound.kafka.ops.TestContainersKafka
-import com.bbrownsound.kafka.ops.UnsafeTestContainersKafka
 
-class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
+class ProducerOpsSpec extends FunSuite with TestContainerForAll {
   override val containerDef: KafkaContainer.Def = KafkaContainer.Def()
 
   private def newTopic(): String = s"producer-ops-${UUID.randomUUID()}"
@@ -22,10 +19,9 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _        <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "hello")
-        received <- TestContainersKafka.consumeFirstStringMessageFrom[IO](topic)
-      } yield assertEquals(received, "hello")
+      TestContainersKafka.publishStringMessageToKafka(topic, "hello")
+      val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(received, ("", "hello"))
     }
   }
 
@@ -33,10 +29,9 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _        <- TestContainersKafka.publishToKafka[IO, String, String](topic, "key", "value")
-        received <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
-      } yield assertEquals(received, ("key", "value"))
+      TestContainersKafka.publishToKafka(topic, "key", "value")
+      val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(received, ("key", "value"))
     }
   }
 
@@ -44,11 +39,10 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val messages                                   = Seq("k1" -> "v1", "k2" -> "v2", "k3" -> "v3")
-      for {
-        _        <- TestContainersKafka.publishToKafka[IO, String, String](topic, messages)
-        received <- TestContainersKafka.consumeNumberKeyedMessagesFrom[IO, String, String](topic, messages.size)
-      } yield assertEquals(received.toSet, messages.toSet)
+      val messages                                   = List("a" -> "1", "b" -> "2", "c" -> "3")
+      TestContainersKafka.publishToKafka(topic, messages)
+      val received = TestContainersKafka.consumeNumberKeyedMessagesFrom[String, String](topic, messages.size)
+      assertEquals(received.toSet, messages.toSet)
     }
   }
 
@@ -56,10 +50,10 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _        <- TestContainersKafka.publishToKafka[IO, String](ProducerRecord(topic, "key", "value"))
-        received <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
-      } yield assertEquals(received, ("key", "value"))
+      val record                                     = new ProducerRecord[String, String](topic, "key", "value")
+      TestContainersKafka.publishToKafka(record)
+      val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(received, ("key", "value"))
     }
   }
 
@@ -67,63 +61,24 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      val record                                     = ProducerRecord(topic, "key", "value")
-      for {
-        _ <- TestContainersKafka
-               .withProducer[IO, String, String, ProducerResult[Unit, String, String]] { producer =>
-                 producer.produce(ProducerRecords.one(record)).flatten
-               }
-        received <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
-      } yield assertEquals(received, ("key", "value"))
-    }
-  }
-
-  test("unsafePublishStringMessageToKafka / unsafeConsumeFirstStringMessageFrom round-trip") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic                                      = newTopic()
-      UnsafeTestContainersKafka.unsafePublishStringMessageToKafka(topic, "hello")
-      assertEquals(UnsafeTestContainersKafka.unsafeConsumeFirstStringMessageFrom(topic), "hello")
-    }
-  }
-
-  test("unsafePublishToKafka (keyed) / unsafeConsumeFirstKeyedMessageFrom round-trip") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic                                      = newTopic()
-      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topic, "key", "value")
-      assertEquals(
-        UnsafeTestContainersKafka.unsafeConsumeFirstKeyedMessageFrom[String, String](topic),
-        ("key", "value")
-      )
-    }
-  }
-
-  test("unsafePublishToKafka (batch) / unsafeConsumeNumberKeyedMessagesFrom round-trip") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic                                      = newTopic()
-      val messages                                   = Seq("k1" -> "v1", "k2" -> "v2")
-      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topic, messages)
-      val received =
-        UnsafeTestContainersKafka.unsafeConsumeNumberKeyedMessagesFrom[String, String](topic, messages.size)
-      assertEquals(received.toSet, messages.toSet)
-    }
-  }
-
-  test("unsafeWithProducer exposes the underlying producer for ad-hoc produce calls") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic                                      = newTopic()
-      val record                                     = ProducerRecord(topic, "key", "value")
-      UnsafeTestContainersKafka.unsafeWithProducer[String, String, Unit] { producer =>
-        producer.produce(ProducerRecords.one(record)).flatten.unsafeRunSync()
+      TestContainersKafka.withProducer[String, String, Unit] { producer =>
+        producer.send(new ProducerRecord(topic, "key", "value")).get()
         ()
       }
-      assertEquals(
-        UnsafeTestContainersKafka.unsafeConsumeFirstKeyedMessageFrom[String, String](topic),
-        ("key", "value")
-      )
+      val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(received, ("key", "value"))
+    }
+  }
+
+  test("producer exposes a raw producer the caller must close themselves") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic                                      = newTopic()
+      val p                                          = TestContainersKafka.producer[String, String]
+      try p.send(new ProducerRecord(topic, "key", "value")).get()
+      finally p.close()
+      val received = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(received, ("key", "value"))
     }
   }
 }

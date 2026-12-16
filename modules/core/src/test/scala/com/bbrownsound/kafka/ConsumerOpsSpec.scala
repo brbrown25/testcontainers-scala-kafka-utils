@@ -1,21 +1,19 @@
 package com.bbrownsound.kafka
 
-import cats.data.NonEmptyList
-import cats.effect.IO
-import cats.implicits._
 import com.dimafeng.testcontainers.KafkaContainer
 import com.dimafeng.testcontainers.munit.TestContainerForAll
-import munit.CatsEffectSuite
+import munit.FunSuite
 import org.apache.kafka.clients.consumer.ConsumerConfig
 
 import scala.concurrent.duration._
 
+import java.time.Duration
 import java.util.UUID
 
+import com.bbrownsound.kafka.ops.Serdes._
 import com.bbrownsound.kafka.ops.TestContainersKafka
-import com.bbrownsound.kafka.ops.UnsafeTestContainersKafka
 
-class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
+class ConsumerOpsSpec extends FunSuite with TestContainerForAll {
   override val containerDef: KafkaContainer.Def = KafkaContainer.Def()
 
   private def newTopic(): String = s"consumer-ops-${UUID.randomUUID()}"
@@ -24,10 +22,9 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _        <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "first")
-        received <- TestContainersKafka.consumeFirstStringMessageFrom[IO](topic)
-      } yield assertEquals(received, "first")
+      TestContainersKafka.publishStringMessageToKafka(topic, "first")
+      val received = TestContainersKafka.consumeFirstStringMessageFrom(topic)
+      assertEquals(received, "first")
     }
   }
 
@@ -36,10 +33,9 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
       val messages                                   = List("one", "two", "three")
-      for {
-        _        <- messages.traverse_(TestContainersKafka.publishStringMessageToKafka[IO](topic, _))
-        received <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, messages.size)
-      } yield assertEquals(received.sorted, messages.sorted)
+      messages.foreach(TestContainersKafka.publishStringMessageToKafka(topic, _))
+      val received = TestContainersKafka.consumeNumberStringMessagesFrom(topic, messages.size)
+      assertEquals(received.sorted, messages.sorted)
     }
   }
 
@@ -47,14 +43,11 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _     <- TestContainersKafka.publishToKafka[IO, String, String](topic, "key", "value")
-        value <- TestContainersKafka.consumeFirstMessageFrom[IO, String](topic)
-        keyed <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
-      } yield {
-        assertEquals(value, "value")
-        assertEquals(keyed, ("key", "value"))
-      }
+      TestContainersKafka.publishToKafka(topic, "key", "value")
+      val value = TestContainersKafka.consumeFirstMessageFrom[String](topic)
+      val keyed = TestContainersKafka.consumeFirstKeyedMessageFrom[String, String](topic)
+      assertEquals(value, "value")
+      assertEquals(keyed, ("key", "value"))
     }
   }
 
@@ -63,14 +56,11 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
       val messages                                   = List("k1" -> "v1", "k2" -> "v2", "k3" -> "v3")
-      for {
-        _      <- TestContainersKafka.publishToKafka[IO, String, String](topic, messages)
-        values <- TestContainersKafka.consumeNumberMessagesFrom[IO, String](topic, messages.size)
-        keyed  <- TestContainersKafka.consumeNumberKeyedMessagesFrom[IO, String, String](topic, messages.size)
-      } yield {
-        assertEquals(values.sorted, messages.map(_._2).sorted)
-        assertEquals(keyed.sortBy(_._1), messages.sortBy(_._1))
-      }
+      TestContainersKafka.publishToKafka(topic, messages)
+      val values = TestContainersKafka.consumeNumberMessagesFrom[String](topic, messages.size)
+      val keyed  = TestContainersKafka.consumeNumberKeyedMessagesFrom[String, String](topic, messages.size)
+      assertEquals(values.sorted, messages.map(_._2).sorted)
+      assertEquals(keyed.sortBy(_._1), messages.sortBy(_._1))
     }
   }
 
@@ -79,18 +69,15 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topicA                                     = newTopic()
       val topicB                                     = newTopic()
-      for {
-        _       <- TestContainersKafka.publishToKafka[IO, String, String](topicA, "a-key", "a-value")
-        _       <- TestContainersKafka.publishToKafka[IO, String, String](topicB, "b-key", "b-value")
-        byTopic <- TestContainersKafka.consumeNumberMessagesFromTopics[IO, String](Set(topicA, topicB), 2)
-        keyedByTopic <-
-          TestContainersKafka.consumeNumberKeyedMessagesFromTopics[IO, String, String](Set(topicA, topicB), 2)
-      } yield {
-        assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
-        assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
-        assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
-        assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
-      }
+      TestContainersKafka.publishToKafka(topicA, "a-key", "a-value")
+      TestContainersKafka.publishToKafka(topicB, "b-key", "b-value")
+      val byTopic = TestContainersKafka.consumeNumberMessagesFromTopics[String](Set(topicA, topicB), 2)
+      val keyedByTopic =
+        TestContainersKafka.consumeNumberKeyedMessagesFromTopics[String, String](Set(topicA, topicB), 2)
+      assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
+      assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
+      assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
+      assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
     }
   }
 
@@ -98,10 +85,9 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
     withContainers { kafka =>
       implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
       val topic                                      = newTopic()
-      for {
-        _        <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "only-one")
-        received <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number = 2, timeout = 2.seconds)
-      } yield assertEquals(received, List("only-one"))
+      TestContainersKafka.publishStringMessageToKafka(topic, "only-one")
+      val received = TestContainersKafka.consumeNumberStringMessagesFrom(topic, number = 2, timeout = 2.seconds)
+      assertEquals(received, List("only-one"))
     }
   }
 
@@ -113,42 +99,12 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
         customConsumerProperties = Map(ConsumerConfig.GROUP_ID_CONFIG -> groupId)
       )
       val topic = newTopic()
-      for {
-        _          <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "first-batch")
-        firstRead  <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true)
-        _          <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "second-batch")
-        secondRead <- TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, 1, autoCommit = true)
-      } yield {
-        assertEquals(firstRead, List("first-batch"))
-        assertEquals(secondRead, List("second-batch"))
-      }
-    }
-  }
-
-  test("unsafeConsumeFirstStringMessageFrom / unsafeConsumeNumberStringMessagesFrom read what was published") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topic                                      = newTopic()
-      UnsafeTestContainersKafka.unsafePublishStringMessageToKafka(topic, "only-one")
-      assertEquals(UnsafeTestContainersKafka.unsafeConsumeFirstStringMessageFrom(topic), "only-one")
-      assertEquals(UnsafeTestContainersKafka.unsafeConsumeNumberStringMessagesFrom(topic, 1), List("only-one"))
-    }
-  }
-
-  test("unsafeConsumeNumberMessagesFromTopics / unsafeConsumeNumberKeyedMessagesFromTopics aggregate across topics") {
-    withContainers { kafka =>
-      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
-      val topicA                                     = newTopic()
-      val topicB                                     = newTopic()
-      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topicA, "a-key", "a-value")
-      UnsafeTestContainersKafka.unsafePublishToKafka[String, String](topicB, "b-key", "b-value")
-      val byTopic = UnsafeTestContainersKafka.unsafeConsumeNumberMessagesFromTopics[String](Set(topicA, topicB), 2)
-      val keyedByTopic =
-        UnsafeTestContainersKafka.unsafeConsumeNumberKeyedMessagesFromTopics[String, String](Set(topicA, topicB), 2)
-      assertEquals(byTopic.getOrElse(topicA, Nil), List("a-value"))
-      assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
-      assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
-      assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
+      TestContainersKafka.publishStringMessageToKafka(topic, "first-batch")
+      val firstRead = TestContainersKafka.consumeNumberStringMessagesFrom(topic, 1, autoCommit = true)
+      TestContainersKafka.publishStringMessageToKafka(topic, "second-batch")
+      val secondRead = TestContainersKafka.consumeNumberStringMessagesFrom(topic, 1, autoCommit = true)
+      assertEquals(firstRead, List("first-batch"))
+      assertEquals(secondRead, List("second-batch"))
     }
   }
 
@@ -164,13 +120,39 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
         )
       )
       val topic = newTopic()
-      for {
-        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "ad-hoc")
-        received <- TestContainersKafka.withConsumer[IO, String, String, String] { consumer =>
-                      consumer.subscribe(NonEmptyList.one(topic)) *>
-                        consumer.records.map(_.record.value).take(1).compile.lastOrError
-                    }
-      } yield assertEquals(received, "ad-hoc")
+      TestContainersKafka.publishStringMessageToKafka(topic, "ad-hoc")
+      val received = TestContainersKafka.withConsumer[String, String, String] { consumer =>
+        consumer.subscribe(java.util.Collections.singletonList(topic))
+        var result: String = null
+        while (result == null) {
+          val records = consumer.poll(Duration.ofSeconds(5))
+          val it      = records.iterator()
+          if (it.hasNext) result = it.next().value()
+        }
+        result
+      }
+      assertEquals(received, "ad-hoc")
+    }
+  }
+
+  test("consumer exposes a raw consumer the caller must close themselves") {
+    withContainers { kafka =>
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(kafka.bootstrapServers)
+      val topic                                      = newTopic()
+      TestContainersKafka.publishStringMessageToKafka(topic, "manual-close")
+      val c = TestContainersKafka.consumer[String, String]()
+      val received =
+        try {
+          c.subscribe(java.util.Collections.singletonList(topic))
+          var result: String = null
+          while (result == null) {
+            val records = c.poll(Duration.ofSeconds(5))
+            val it      = records.iterator()
+            if (it.hasNext) result = it.next().value()
+          }
+          result
+        } finally c.close()
+      assertEquals(received, "manual-close")
     }
   }
 }

@@ -53,9 +53,10 @@ jobs:
   # kyo isn't aggregated under root (see _build-test.yml's "kyo" job comment), so the publish job
   # above -- whose `ci-release` cross-publishes via `+publish`/`+publishSigned`, which only
   # reaches root's aggregated children -- never touches it. Scoped `+kyo/publish` (not unscoped
-  # `+publish`) cross-builds over *kyo's own* crossScalaVersions (just 3.8.4), not core/zio's, so
-  # this can't collide with or duplicate their publish. Needs its own JDK (25) since kyo depends
-  # on kyo-core's own classfiles, which need JDK 25 to load even just to compile against them.
+  # `+publish`) cross-builds over *kyo's own* crossScalaVersions (just 3.8.4), not core/ce/zio's,
+  # so this can't collide with or duplicate their publish. Needs its own JDK (25) since kyo
+  # depends on kyo-core's own classfiles, which need JDK 25 to load even just to compile against
+  # them.
   publish-kyo:
     name: Publish Artifacts (Kyo)
     runs-on: ubuntu-latest
