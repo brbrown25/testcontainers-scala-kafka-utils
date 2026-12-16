@@ -1,5 +1,6 @@
 package com.bbrownsound.kafka
 
+import cats.data.NonEmptyList
 import cats.effect.IO
 import cats.implicits._
 import com.dimafeng.testcontainers.KafkaContainer
@@ -148,6 +149,28 @@ class ConsumerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       assertEquals(byTopic.getOrElse(topicB, Nil), List("b-value"))
       assertEquals(keyedByTopic.getOrElse(topicA, Nil), List(("a-key", "a-value")))
       assertEquals(keyedByTopic.getOrElse(topicB, Nil), List(("b-key", "b-value")))
+    }
+  }
+
+  test("withConsumer exposes the underlying consumer for ad-hoc subscribe/poll calls") {
+    withContainers { kafka =>
+      // withConsumer is a raw escape hatch: unlike the consume* helpers, it sets no group.id or
+      // auto.offset.reset for you, so the caller supplies both here via customConsumerProperties.
+      implicit val config: TestContainersKafkaConfig = TestContainersKafkaConfig(
+        kafka.bootstrapServers,
+        customConsumerProperties = Map(
+          ConsumerConfig.GROUP_ID_CONFIG          -> s"with-consumer-${UUID.randomUUID()}",
+          ConsumerConfig.AUTO_OFFSET_RESET_CONFIG -> "earliest"
+        )
+      )
+      val topic = newTopic()
+      for {
+        _ <- TestContainersKafka.publishStringMessageToKafka[IO](topic, "ad-hoc")
+        received <- TestContainersKafka.withConsumer[IO, String, String, String] { consumer =>
+                      consumer.subscribe(NonEmptyList.one(topic)) *>
+                        consumer.records.map(_.record.value).take(1).compile.lastOrError
+                    }
+      } yield assertEquals(received, "ad-hoc")
     }
   }
 }
