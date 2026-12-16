@@ -46,10 +46,6 @@ jobs:
         id: check
         run: .github/scripts/bump-pinned-actions.sh
 
-      - name: Regenerate the workflows from the updated build.sbt
-        if: steps.check.outputs.changed == 'true'
-        run: sbt githubWorkflowGenerate
-
       - name: Open a PR
         if: steps.check.outputs.changed == 'true'
         run: |
@@ -57,11 +53,12 @@ jobs:
           git checkout -b "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add build.sbt .github/workflows/ci.yml .github/workflows/clean.yml
+          git add build.sbt
           git commit -m "chore(actions): bump pinned GitHub Actions versions"
           git push origin "$branch"
-          body="Automated: one or more actions pinned via \`UseRef.Public(...)\` in \`build.sbt\` have a newer major-version tag. See the diff for which ones moved; \`.github/workflows/ci.yml\`/\`clean.yml\` were regenerated to match."
-          body="$body"$'\n\n'"Not auto-merged (touches \`.github/workflows/\`, same policy as Scala Steward's plugin/workflow bumps) -- review the diff and confirm CI passes before merging, in case the new major version changed its own input parameters."
+          body="Automated: one or more actions pinned via \`UseRef.Public(...)\` in \`build.sbt\` have a newer major-version tag. See the diff for which ones moved."
+          body="$body"$'\n\n'"This PR intentionally does **not** regenerate \`.github/workflows/ci.yml\`/\`clean.yml\`: the default \`GITHUB_TOKEN\` can't push changes to \`.github/workflows/**\` (GitHub blocks it to stop a workflow from granting itself more permissions). Before merging, pull this branch, run \`sbt githubWorkflowGenerate\`, commit the regenerated files, and push -- CI's own \`githubWorkflowCheck\` step will fail until that's done, which is the correct signal."
+          body="$body"$'\n\n'"Not auto-merged (touches build.sbt and, after regeneration, .github/workflows/), same policy as Scala Steward's plugin/workflow bumps -- review the diff and confirm CI passes before merging, in case the new major version changed its own input parameters."
           gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main \
             --title "chore(actions): bump pinned GitHub Actions versions" \
             --label dependencies \
