@@ -9,6 +9,9 @@ name: Publish (reusable)
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     name: Publish Artifacts
