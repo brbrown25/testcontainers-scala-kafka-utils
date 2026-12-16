@@ -72,7 +72,7 @@ class ProducerOpsSpec extends CatsEffectSuite with TestContainerForAll {
       val record                                     = ProducerRecord(topic, "key", "value")
       for {
         _ <- TestContainersKafka
-               .withProducer[IO, String, String, ProducerResult[Unit, String, String]] { producer =>
+               .withProducer[IO, String, String, ProducerResult[String, String]] { producer =>
                  producer.produce(ProducerRecords.one(record)).flatten
                }
         received <- TestContainersKafka.consumeFirstKeyedMessageFrom[IO, String, String](topic)
