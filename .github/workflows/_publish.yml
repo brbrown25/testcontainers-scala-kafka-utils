@@ -63,14 +63,20 @@ jobs:
   # reaches root's aggregated children -- never touches it. Scoped `+kyo/publish` (not unscoped
   # `+publish`) cross-builds over *kyo's own* crossScalaVersions (just 3.8.4), not core/ce/zio's,
   # so this can't collide with or duplicate their publish. Needs its own JDK (25) since kyo
-  # depends on kyo-core's own classfiles, which need JDK 25 to load even just to compile against
-  # them.
+  # depends on kyo-core's own classfiles, which need JDK 25 to load even just to compile
+  # against them. Checkout is full (not the shallow "fast" clone this job used before) because
+  # sbt-dynver needs real tag refs to detect an exact-tag release: a shallow, untagged clone
+  # can't see `v*` tags at all (actions/checkout defaults to fetch-depth 1, fetch-tags false),
+  # so on a real release this job would silently fall back to a non-release version instead of
+  # matching core/ce/zio's.
   publish-kyo:
     name: Publish Artifacts (Kyo)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout current branch (fast)
+      - name: Checkout current branch (full)
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Java (temurin@25)
         uses: actions/setup-java@v6
