@@ -1,0 +1,7 @@
+[repositories]
+  local
+  # Google's Maven Central mirror first: repo1.maven.org rate-limits (HTTP 429) GitHub Actions'
+  # shared egress IPs, which failed snapshot publishes during dependency resolution.
+  google-maven-central: https://maven-central.storage-download.googleapis.com/maven2/
+  maven-central
+  sbt-plugin-releases: https://repo.scala-sbt.org/scalasbt/sbt-plugin-releases/, [organization]/[module]/(scala_[scalaVersion]/)(sbt_[sbtVersion]/)[revision]/[type]s/[artifact](-[classifier]).[ext]
