@@ -1,0 +1,98 @@
+name: Docs
+
+# Builds the mdoc getting-started pages (core/ce/zio under the default Scala version, kyo
+# separately under 3.8.4 -- see build.sbt's docsKyo project comment) plus the aggregated
+# Scaladoc API reference (unidoc for core/ce/zio, kyo's own `doc` separately, same reason),
+# assembles them into one site, and publishes to GitHub Pages via Jekyll (so plain markdown
+# renders as HTML without pulling in a Node/Docusaurus toolchain).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "modules/**/src/main/**"
+      - "project/Dependencies.scala"
+      - "build.sbt"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "modules/**/src/main/**"
+      - "project/Dependencies.scala"
+      - "build.sbt"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SBT_OPTS: -Dsbt.override.build.repos=true -Dsbt.repository.config=.github/sbt/repositories
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java (temurin@25)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      # The getting-started pages run real produce/consume calls against a real KafkaContainer
+      # (same as this project's own tests), so mdoc needs Docker and the same API-version
+      # workaround the test jobs use (testcontainers-java#11212).
+      - name: Work around Docker's raised minimum API version (testcontainers-java#11212)
+        run: echo 'api.version=1.44' > ~/.docker-java.properties
+
+      - name: Build core/ce/zio docs + API reference
+        run: sbt docs/mdoc unidoc
+
+      - name: Build kyo's docs + API reference (isolated Scala version, see build.sbt)
+        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' docsKyo/mdoc kyo/doc
+
+      - name: Assemble the site
+        run: |
+          mkdir -p site-src/api/kyo
+          cp docs/_config.yml site-src/
+          cp -r website/docs/. site-src/
+          cp -r target/scala-2.13/unidoc/. site-src/api/
+          cp -r modules/kyo/target/scala-3.8.4/api/. site-src/api/kyo/
+
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: site-src
+          destination: _site
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
