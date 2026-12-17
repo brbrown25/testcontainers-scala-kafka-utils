@@ -14,6 +14,13 @@ on:
       - "project/Dependencies.scala"
       - "build.sbt"
       - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "modules/**/src/main/**"
+      - "project/Dependencies.scala"
+      - "build.sbt"
+      - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -70,12 +77,14 @@ jobs:
           destination: _site
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
