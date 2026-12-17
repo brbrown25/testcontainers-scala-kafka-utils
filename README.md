@@ -65,6 +65,8 @@ class ExampleSpec extends FunSuite with TestContainerForAll {
 
 The same shape works for `ce` (`F[_]`-returning methods, run with your `IORuntime`), `zio` (`ZIO` effects via `ZioTestContainersKafka`), and `kyo` (`KyoTestContainersKafka`) -- each module's own `ops` package mirrors `core`'s method names.
 
+More: the [docs site](https://brbrown25.github.io/testcontainers-scala-kafka-utils/) has a compiler- and container-checked getting-started page per module, plus an [API reference](https://brbrown25.github.io/testcontainers-scala-kafka-utils/api/index.html) for everything not covered above.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build/test prerequisites (this project's test suite needs real Docker) and the conventions this repo follows.

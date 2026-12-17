@@ -67,12 +67,49 @@ lazy val kyo = (project in file("./modules/kyo"))
     libraryDependencies ++= (Dependencies.kyoDeps ++ Dependencies.testDeps)
   )
 
+// Compiler- and container-checked getting-started pages for core/ce/zio: depends on all three
+// so mdoc's code fences actually run against a real Kafka container, the same way a test would.
+// kyo is deliberately excluded (see docsKyo below) -- it can't share a classpath with these at
+// any one scalaVersion.
+lazy val docs = (project in file("modules/docs"))
+  .dependsOn(core, ce, zio)
+  .enablePlugins(MdocPlugin)
+  .settings(
+    name := "testcontainers-scala-kafka-utils-docs",
+    (publish / skip) := true,
+    mdocIn := (ThisBuild / baseDirectory).value / "docs" / "content",
+    mdocOut := (ThisBuild / baseDirectory).value / "website" / "docs",
+    libraryDependencies ++= Dependencies.docsDeps
+  )
+
+// kyo's own getting-started page, isolated the same way its CI test/publish jobs already are --
+// `set ThisBuild / scalaVersion := "3.8.4"` before `docsKyo/mdoc`, not `++3.8.4` (see kyo's own
+// settings above for why). Output lands under website/docs/kyo so it's still reachable from the
+// main docs site's navigation.
+lazy val docsKyo = (project in file("modules/docs-kyo"))
+  .dependsOn(kyo)
+  .enablePlugins(MdocPlugin)
+  .settings(
+    name := "testcontainers-scala-kafka-utils-docs-kyo",
+    (publish / skip) := true,
+    crossScalaVersions := Seq(KyoScala3),
+    mdocIn := (ThisBuild / baseDirectory).value / "docs" / "kyo",
+    mdocOut := (ThisBuild / baseDirectory).value / "website" / "docs" / "kyo",
+    libraryDependencies ++= Dependencies.docsDeps
+  )
+
 lazy val root = project
   .in(file("."))
+  .enablePlugins(ScalaUnidocPlugin)
   .settings(
     name := "testcontainers-scala-kafka-utils",
     (publish / skip) := true,
-    coverageScalacPluginVersion := "2.5.0" // see core's settings above
+    coverageScalacPluginVersion := "2.5.0", // see core's settings above
+    // Single aggregated Scaladoc tree for core/ce/zio -- kyo can't join this (see docsKyo's own
+    // comment above): `sbt unidoc` runs at the default scalaVersion, which kyo doesn't cross-build
+    // against. kyo gets its own `sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/doc` instead,
+    // published alongside this one but as a separate tree (see docs.yml).
+    ScalaUnidoc / unidoc / unidocProjectFilter := inProjects(core, ce, zio)
   )
   .aggregate(core, ce, zio)
 

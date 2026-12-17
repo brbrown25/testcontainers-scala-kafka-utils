@@ -1,0 +1,6 @@
+theme: jekyll-theme-cayman
+title: testcontainers-scala-kafka-utils
+description: Kafka test helpers for testcontainers-scala
+exclude:
+  - Gemfile
+  - Gemfile.lock

@@ -61,6 +61,13 @@ object Dependencies {
     slf4jSimple
   ).map(_ % "test")
 
+  // Compile-scoped (not test-scoped like testDeps): mdoc compiles docs/content's code fences as
+  // ordinary main sources, so testcontainers-scala-kafka needs to be reachable outside Test.
+  lazy val docsDeps = Seq(
+    testcontainersKafka,
+    slf4jSimple
+  )
+
   lazy val zioDeps = Seq(
     zio,
     zioInteropCats

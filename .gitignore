@@ -11,3 +11,6 @@ project/project/
 .history
 .DS_Store
 **/*.orig
+website/
+site-src/
+_site/
