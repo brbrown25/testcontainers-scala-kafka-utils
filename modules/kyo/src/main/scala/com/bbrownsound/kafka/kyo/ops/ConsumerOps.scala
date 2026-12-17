@@ -17,6 +17,7 @@ import com.bbrownsound.kafka.types.*
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait ConsumerOps {
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstStringMessageFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
@@ -25,6 +26,7 @@ trait ConsumerOps {
   )(implicit config: C): String < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.consumeFirstStringMessageFrom[IO](topic, autoCommit, timeout, consumerProperties))
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberStringMessagesFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
@@ -36,6 +38,7 @@ trait ConsumerOps {
       TestContainersKafka.consumeNumberStringMessagesFrom[IO](topic, number, autoCommit, timeout, consumerProperties)
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstMessageFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
@@ -44,6 +47,7 @@ trait ConsumerOps {
   )(implicit config: C, valueDeserializer: Deserializer[IO, V]): V < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.consumeFirstMessageFrom[IO, V](topic, autoCommit, timeout, consumerProperties))
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstKeyedMessageFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
@@ -58,6 +62,7 @@ trait ConsumerOps {
       TestContainersKafka.consumeFirstKeyedMessageFrom[IO, K, V](topic, autoCommit, timeout, consumerProperties)
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberMessagesFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeNumberMessagesFrom[V](
     topic: String,
     number: Int,
@@ -69,6 +74,7 @@ trait ConsumerOps {
       TestContainersKafka.consumeNumberMessagesFrom[IO, V](topic, number, autoCommit, timeout, consumerProperties)
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberKeyedMessagesFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
@@ -85,6 +91,7 @@ trait ConsumerOps {
         .consumeNumberKeyedMessagesFrom[IO, K, V](topic, number, autoCommit, timeout, consumerProperties)
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberMessagesFromTopics]], lifted into Kyo's effect row via `IO`. */
   def consumeNumberMessagesFromTopics[V](
     topics: Set[String],
     number: Int,
@@ -100,6 +107,7 @@ trait ConsumerOps {
         .consumeNumberMessagesFromTopics[IO, V](topics, number, autoCommit, timeout, consumerProperties)
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberKeyedMessagesFromTopics]], lifted into Kyo's effect row via `IO`. */
   def consumeNumberKeyedMessagesFromTopics[K, V](
     topics: Set[String],
     number: Int,

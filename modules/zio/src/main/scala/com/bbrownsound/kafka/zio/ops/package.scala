@@ -5,6 +5,8 @@ import zio._
 import com.bbrownsound.kafka.types._
 
 package object ops {
+
+  /** The ZIO-idiomatic, `Task`-based variants of every op, mixed into one trait. */
   trait SafeOps extends ProducerOps with ConsumerOps with AdminOps
 
   /**

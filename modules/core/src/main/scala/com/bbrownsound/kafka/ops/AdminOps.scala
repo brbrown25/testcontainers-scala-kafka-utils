@@ -16,6 +16,7 @@ import com.bbrownsound.kafka.types._
  * ops.
  */
 trait AdminOps {
+  /** Create multiple topics, blocking until the broker confirms they exist. */
   def createCustomTopics(
     topics: List[String],
     topicConfig: Map[String, String] = Map.empty,
@@ -28,6 +29,7 @@ trait AdminOps {
       ()
     }
 
+  /** Create a single topic; see `createCustomTopics`. */
   def createCustomTopic(
     topic: String,
     topicConfig: Map[String, String] = Map.empty,
@@ -35,8 +37,10 @@ trait AdminOps {
     replicationFactor: Int = 1
   )(implicit config: C): Unit = createCustomTopics(List(topic), topicConfig, partitions, replicationFactor)
 
+  /** Delete a single topic; see `deleteTopics`. */
   def deleteTopic(topic: String)(implicit config: C): Unit = deleteTopics(List(topic))
 
+  /** Delete multiple topics, blocking until the broker confirms they're gone. */
   def deleteTopics(topics: List[String])(implicit config: C): Unit =
     withAdminClient { adminClient =>
       adminClient.deleteTopics(topics.asJava).all().get()

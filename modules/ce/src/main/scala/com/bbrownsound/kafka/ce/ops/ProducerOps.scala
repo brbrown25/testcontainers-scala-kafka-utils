@@ -16,21 +16,29 @@ import com.bbrownsound.kafka.types._
 /** Forwards to `core`'s own synchronous ops -- no cats-effect runtime is involved here at all. */
 trait UnsafeProducerOps extends ProducerOps {
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ProducerOps.publishStringMessageToKafka]]; no `F[_]` involved. */
   def unsafePublishStringMessageToKafka(topic: String, message: String)(implicit config: C): Unit =
     BlockingTestContainersKafka.publishStringMessageToKafka(topic, message)
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ProducerOps.publishToKafka]]; no `F[_]` involved. */
   def unsafePublishToKafka[K, V](topic: String, key: K, message: V)(
     implicit config: C,
     keySerializer: JSerializer[K],
     serializer: JSerializer[V]
   ): Unit = BlockingTestContainersKafka.publishToKafka(topic, key, message)
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ProducerOps.publishToKafka]]; no `F[_]` involved. */
   def unsafePublishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
     implicit config: C,
     keySerializer: JSerializer[K],
     serializer: JSerializer[V]
   ): Unit = BlockingTestContainersKafka.publishToKafka(topic, messages)
 
+  /**
+   * A new producer, blocking on `.close()` itself when `body` returns. Unlike the `F[_]`-based
+   * `withProducer`, this runs and closes synchronously outside any effect system; see
+   * [[com.bbrownsound.kafka.ops.ProducerOps.withProducer]].
+   */
   def unsafeWithProducer[K, V, T](body: JKafkaProducer[K, V] => T)(
     implicit config: C,
     keySerializer: JSerializer[K],
@@ -40,30 +48,11 @@ trait UnsafeProducerOps extends ProducerOps {
 
 trait ProducerOps {
 
-  /**
-   * Produces a single string message to the provided topic
-   * @param topic
-   * @param message
-   * @param config
-   * @tparam F
-   * @return
-   */
+  /** Produce a String message to a topic with an empty (not null) key. */
   def publishStringMessageToKafka[F[_]: Async](topic: String, message: String)(implicit config: C): F[Unit] =
     publishToKafka[F, String, String](topic, "", message)
 
-  /**
-   * Produce a keyed message to the specified topic
-   * @param topic
-   * @param key
-   * @param message
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @return
-   */
+  /** Produce a keyed message (`K`/`V`) to the given topic. */
   def publishToKafka[F[_]: Async, K, V](topic: String, key: K, message: V)(
     implicit config: C,
     keySerializer: Serializer[F, K],
@@ -71,15 +60,7 @@ trait ProducerOps {
   ): F[Unit] =
     publishToKafka(topic, Seq((key, message)))
 
-  /**
-   * Given a producer record, produce to a topic
-   * @param producerRecord
-   * @param config
-   * @param serializer
-   * @tparam F
-   * @tparam V
-   * @return
-   */
+  /** Produce a single message, as a `ProducerRecord` (String key). */
   def publishToKafka[F[_]: Async, V](
     producerRecord: ProducerRecord[String, V]
   )(implicit config: C, serializer: Serializer[F, V]): F[Unit] = {
@@ -93,18 +74,7 @@ trait ProducerOps {
     )
   }
 
-  /**
-   * Produce a collection of messages to a topic
-   * @param topic
-   * @param messages
-   * @param config
-   * @param keySerializer
-   * @param serializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @return
-   */
+  /** Produce multiple messages to the given topic. */
   def publishToKafka[F[_]: Async, K, V](topic: String, messages: Seq[(K, V)])(
     implicit config: C,
     keySerializer: Serializer[F, K],
@@ -141,18 +111,7 @@ trait ProducerOps {
     KafkaProducer.stream(settings).compile.resource.lastOrError
   }
 
-  /**
-   * Given a body do some work with a producer and return a result
-   * @param body
-   * @param config
-   * @param keySerializer
-   * @param valueSerializer
-   * @tparam F
-   * @tparam K
-   * @tparam V
-   * @tparam T
-   * @return
-   */
+  /** Run `body` with a producer, releasing it afterwards regardless of success or failure. */
   def withProducer[F[_]: Async, K, V, T](body: KafkaProducer.Metrics[F, K, V] => F[T])(
     implicit config: C,
     keySerializer: Serializer[F, K],

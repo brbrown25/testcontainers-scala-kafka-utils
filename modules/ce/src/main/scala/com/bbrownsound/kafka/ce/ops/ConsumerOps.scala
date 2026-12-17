@@ -18,6 +18,7 @@ import com.bbrownsound.kafka.types._
 
 /** Forwards to `core`'s own synchronous ops -- no cats-effect runtime is involved here at all. */
 trait UnsafeConsumerOps extends ConsumerOps {
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeFirstStringMessageFrom]]; no `F[_]` involved. */
   def unsafeConsumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
@@ -26,6 +27,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
   )(implicit config: C): String =
     BlockingTestContainersKafka.consumeFirstStringMessageFrom(topic, autoCommit, timeout, consumerProperties)
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeNumberStringMessagesFrom]]; no `F[_]` involved. */
   def unsafeConsumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
@@ -41,6 +43,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
       consumerProperties
     )
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeFirstMessageFrom]]; no `F[_]` involved. */
   def unsafeConsumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
@@ -49,6 +52,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
   )(implicit config: C, valueDeserializer: JDeserializer[V]): V =
     BlockingTestContainersKafka.consumeFirstMessageFrom(topic, autoCommit, timeout, consumerProperties)
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeFirstKeyedMessageFrom]]; no `F[_]` involved. */
   def unsafeConsumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
@@ -65,6 +69,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
       valueDeserializer
     )
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeNumberMessagesFrom]]; no `F[_]` involved. */
   def unsafeConsumeNumberMessagesFrom[V](
     topic: String,
     number: Int,
@@ -74,6 +79,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
   )(implicit config: C, valueDeserializer: JDeserializer[V]): List[V] =
     BlockingTestContainersKafka.consumeNumberMessagesFrom(topic, number, autoCommit, timeout, consumerProperties)
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeNumberKeyedMessagesFrom]]; no `F[_]` involved. */
   def unsafeConsumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
@@ -97,6 +103,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
       valueDeserializer
     )
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeNumberMessagesFromTopics]]; no `F[_]` involved. */
   def unsafeConsumeNumberMessagesFromTopics[V](
     topics: Set[String],
     number: Int,
@@ -112,6 +119,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
       consumerProperties
     )
 
+  /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeNumberKeyedMessagesFromTopics]]; no `F[_]` involved. */
   def unsafeConsumeNumberKeyedMessagesFromTopics[K, V](
     topics: Set[String],
     number: Int,
@@ -135,6 +143,11 @@ trait UnsafeConsumerOps extends ConsumerOps {
       valueDeserializer
     )
 
+  /**
+   * A new consumer, blocking on `.close()` itself when `body` returns. Unlike the `F[_]`-based
+   * `withConsumer`, this runs and closes synchronously outside any effect system; see
+   * [[com.bbrownsound.kafka.ops.ConsumerOps.withConsumer]].
+   */
   def unsafeWithConsumer[K, V, T](body: JKafkaConsumer[K, V] => T)(
     implicit config: C,
     keyDeserializer: JDeserializer[K],
@@ -143,6 +156,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
 }
 
 trait ConsumerOps {
+  /** Consume the first String message on `topic`, as an `F[_]` effect that completes once it arrives or `timeout` elapses. */
   def consumeFirstStringMessageFrom[F[_]: Async](
     topic: String,
     autoCommit: Boolean = false,
@@ -151,6 +165,7 @@ trait ConsumerOps {
   )(implicit config: C): F[String] =
     consumeNumberStringMessagesFrom[F](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
+  /** Consume the first `number` String messages on `topic`; see `consumeFirstStringMessageFrom`. */
   def consumeNumberStringMessagesFrom[F[_]: Async](
     topic: String,
     number: Int,
@@ -160,6 +175,7 @@ trait ConsumerOps {
   )(implicit config: C): F[List[String]] =
     consumeNumberMessagesFrom[F, String](topic, number, autoCommit, timeout, consumerProperties)
 
+  /** Consume the first message of value type `V` on `topic`, as an `F[_]` effect that completes once it arrives or `timeout` elapses. */
   def consumeFirstMessageFrom[F[_]: Async, V](
     topic: String,
     autoCommit: Boolean = false,
@@ -171,6 +187,7 @@ trait ConsumerOps {
   ): F[V] =
     consumeNumberMessagesFrom[F, V](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
+  /** Consume the first key/value-typed (`K`/`V`) message on `topic`; see `consumeFirstMessageFrom`. */
   def consumeFirstKeyedMessageFrom[F[_]: Async, K, V](
     topic: String,
     autoCommit: Boolean = false,
@@ -183,6 +200,7 @@ trait ConsumerOps {
   ): F[(K, V)] =
     consumeNumberKeyedMessagesFrom[F, K, V](topic, 1, autoCommit, timeout, consumerProperties).map(_.head)
 
+  /** Consume the first `number` messages of value type `V` on `topic`, as an `F[_]` effect that completes once they arrive or `timeout` elapses. */
   def consumeNumberMessagesFrom[F[_]: Async, V](
     topic: String,
     number: Int,
@@ -197,6 +215,7 @@ trait ConsumerOps {
       _.values.toList.flatten
     )
 
+  /** Consume the first `number` key/value-typed (`K`/`V`) messages on `topic`; see `consumeNumberMessagesFrom`. */
   def consumeNumberKeyedMessagesFrom[F[_]: Async, K, V](
     topic: String,
     number: Int,
@@ -216,6 +235,7 @@ trait ConsumerOps {
       consumerProperties
     ).map(_.values.toList.flatten)
 
+  /** Consume the first `number` messages of value type `V` across multiple `topics`, grouped by topic in the result. */
   def consumeNumberMessagesFromTopics[F[_]: Async, V](
     topics: Set[String],
     number: Int,
@@ -238,6 +258,11 @@ trait ConsumerOps {
         .toMap
     )
 
+  /**
+   * Consume the first `number` key/value-typed (`K`/`V`) messages across multiple `topics`,
+   * streaming from a single subscribed consumer until either `number` messages (across all
+   * topics combined) have arrived or `timeout` elapses, then grouping the results by topic.
+   */
   def consumeNumberKeyedMessagesFromTopics[F[_]: Async, K, V](
     topics: Set[String],
     number: Int,
@@ -324,6 +349,7 @@ trait ConsumerOps {
     KafkaConsumer.stream(settings).compile.resource.lastOrError
   }
 
+  /** Run `body` with a consumer, releasing it afterwards regardless of success or failure. */
   def withConsumer[F[_]: Async, K, V, T](body: KafkaConsumer[F, K, V] => F[T])(
     implicit config: C,
     keyDeserializer: Deserializer[F, K],

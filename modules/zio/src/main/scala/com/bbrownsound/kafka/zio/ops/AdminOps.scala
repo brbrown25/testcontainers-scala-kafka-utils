@@ -13,6 +13,7 @@ import com.bbrownsound.kafka.types._
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait AdminOps {
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.createCustomTopics]], lifted into `Task`. */
   def createCustomTopics(
     topics: List[String],
     topicConfig: Map[String, String] = Map.empty,
@@ -21,6 +22,7 @@ trait AdminOps {
   )(implicit config: C): Task[Unit] =
     TestContainersKafka.createCustomTopics[Task](topics, topicConfig, partitions, replicationFactor)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.createCustomTopic]], lifted into `Task`. */
   def createCustomTopic(
     topic: String,
     topicConfig: Map[String, String] = Map.empty,
@@ -29,9 +31,11 @@ trait AdminOps {
   )(implicit config: C): Task[Unit] =
     TestContainersKafka.createCustomTopic[Task](topic, topicConfig, partitions, replicationFactor)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.deleteTopic]], lifted into `Task`. */
   def deleteTopic(topic: String)(implicit config: C): Task[Unit] =
     TestContainersKafka.deleteTopic[Task](topic)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.deleteTopics]], lifted into `Task`. */
   def deleteTopics(topics: List[String])(implicit config: C): Task[Unit] =
     TestContainersKafka.deleteTopics[Task](topics)
 

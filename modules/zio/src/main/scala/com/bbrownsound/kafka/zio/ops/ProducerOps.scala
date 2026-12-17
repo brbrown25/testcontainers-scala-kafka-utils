@@ -14,20 +14,24 @@ import com.bbrownsound.kafka.types._
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait ProducerOps {
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishStringMessageToKafka]], lifted into `Task`. */
   def publishStringMessageToKafka(topic: String, message: String)(implicit config: C): Task[Unit] =
     TestContainersKafka.publishStringMessageToKafka[Task](topic, message)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into `Task`. */
   def publishToKafka[K, V](topic: String, key: K, message: V)(
     implicit config: C,
     keySerializer: Serializer[Task, K],
     serializer: Serializer[Task, V]
   ): Task[Unit] = TestContainersKafka.publishToKafka[Task, K, V](topic, key, message)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into `Task`. */
   def publishToKafka[V](
     producerRecord: ProducerRecord[String, V]
   )(implicit config: C, serializer: Serializer[Task, V]): Task[Unit] =
     TestContainersKafka.publishToKafka[Task, V](producerRecord)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into `Task`. */
   def publishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
     implicit config: C,
     keySerializer: Serializer[Task, K],

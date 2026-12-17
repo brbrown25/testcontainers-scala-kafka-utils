@@ -26,6 +26,7 @@ trait ConsumerOps {
    */
   private val DefaultTimeout: FiniteDuration = FiniteDuration(5, SECONDS)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstStringMessageFrom]], lifted into `Task`. */
   def consumeFirstStringMessageFrom(
     topic: String,
     autoCommit: Boolean = false,
@@ -34,6 +35,7 @@ trait ConsumerOps {
   )(implicit config: C): Task[String] =
     TestContainersKafka.consumeFirstStringMessageFrom[Task](topic, autoCommit, timeout, consumerProperties)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberStringMessagesFrom]], lifted into `Task`. */
   def consumeNumberStringMessagesFrom(
     topic: String,
     number: Int,
@@ -43,6 +45,7 @@ trait ConsumerOps {
   )(implicit config: C): Task[List[String]] =
     TestContainersKafka.consumeNumberStringMessagesFrom[Task](topic, number, autoCommit, timeout, consumerProperties)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstMessageFrom]], lifted into `Task`. */
   def consumeFirstMessageFrom[V](
     topic: String,
     autoCommit: Boolean = false,
@@ -51,6 +54,7 @@ trait ConsumerOps {
   )(implicit config: C, valueDeserializer: Deserializer[Task, V]): Task[V] =
     TestContainersKafka.consumeFirstMessageFrom[Task, V](topic, autoCommit, timeout, consumerProperties)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstKeyedMessageFrom]], lifted into `Task`. */
   def consumeFirstKeyedMessageFrom[K, V](
     topic: String,
     autoCommit: Boolean = false,
@@ -63,6 +67,7 @@ trait ConsumerOps {
   ): Task[(K, V)] =
     TestContainersKafka.consumeFirstKeyedMessageFrom[Task, K, V](topic, autoCommit, timeout, consumerProperties)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberMessagesFrom]], lifted into `Task`. */
   def consumeNumberMessagesFrom[V](
     topic: String,
     number: Int,
@@ -72,6 +77,7 @@ trait ConsumerOps {
   )(implicit config: C, valueDeserializer: Deserializer[Task, V]): Task[List[V]] =
     TestContainersKafka.consumeNumberMessagesFrom[Task, V](topic, number, autoCommit, timeout, consumerProperties)
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberKeyedMessagesFrom]], lifted into `Task`. */
   def consumeNumberKeyedMessagesFrom[K, V](
     topic: String,
     number: Int,
@@ -91,6 +97,7 @@ trait ConsumerOps {
       consumerProperties
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberMessagesFromTopics]], lifted into `Task`. */
   def consumeNumberMessagesFromTopics[V](
     topics: Set[String],
     number: Int,
@@ -106,6 +113,7 @@ trait ConsumerOps {
       consumerProperties
     )
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeNumberKeyedMessagesFromTopics]], lifted into `Task`. */
   def consumeNumberKeyedMessagesFromTopics[K, V](
     topics: Set[String],
     number: Int,

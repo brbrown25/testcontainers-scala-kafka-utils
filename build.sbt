@@ -79,6 +79,7 @@ lazy val root = project
 inThisBuild(
   List(
     organization := "com.bbrownsound",
+    description := "Kafka test helpers for testcontainers-scala: produce and consume against a real, containerized broker, with synchronous (core), cats-effect (ce), ZIO, and Kyo variants.",
     homepage := Some(url("https://github.com/brbrown25/testcontainers-scala-kafka-utils")),
     licenses := List("MIT" -> url("https://github.com/brbrown25/testcontainers-scala-kafka-utils/blob/main/LICENSE")),
     developers := List(

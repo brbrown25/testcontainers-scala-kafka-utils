@@ -15,11 +15,13 @@ import com.bbrownsound.kafka.types.*
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait ProducerOps {
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishStringMessageToKafka]], lifted into Kyo's effect row via `IO`. */
   def publishStringMessageToKafka(topic: String, message: String)(
     implicit config: C
   ): Unit < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.publishStringMessageToKafka[IO](topic, message))
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into Kyo's effect row via `IO`. */
   def publishToKafka[K, V](topic: String, key: K, message: V)(
     implicit config: C,
     keySerializer: Serializer[IO, K],
@@ -27,11 +29,13 @@ trait ProducerOps {
   ): Unit < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.publishToKafka[IO, K, V](topic, key, message))
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into Kyo's effect row via `IO`. */
   def publishToKafka[V](
     producerRecord: ProducerRecord[String, V]
   )(implicit config: C, serializer: Serializer[IO, V]): Unit < (Abort[Throwable] & Async) =
     Cats.get(TestContainersKafka.publishToKafka[IO, V](producerRecord))
 
+  /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishToKafka]], lifted into Kyo's effect row via `IO`. */
   def publishToKafka[K, V](topic: String, messages: Seq[(K, V)])(
     implicit config: C,
     keySerializer: Serializer[IO, K],

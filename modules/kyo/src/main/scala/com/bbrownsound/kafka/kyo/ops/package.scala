@@ -1,6 +1,8 @@
 package com.bbrownsound.kafka.kyo
 
 package object ops {
+
+  /** The direct-style, Kyo-effect-row variants of every op, mixed into one trait. */
   trait SafeOps extends ProducerOps with ConsumerOps with AdminOps
 
   /**
