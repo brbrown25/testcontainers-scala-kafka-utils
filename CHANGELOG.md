@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.1](https://github.com/brbrown25/testcontainers-scala-kafka-utils/compare/v0.1.0...v0.1.1) (2026-12-17)
+
+
+### Features
+
+* **docs:** add a documentation site (mdoc + unidoc, GitHub Pages) ([03184bf](https://github.com/brbrown25/testcontainers-scala-kafka-utils/commit/03184bf8851895f917bc413308bb75d64c20f9ca))
+* **docs:** add a documentation site (mdoc + unidoc, GitHub Pages) ([d93c0ea](https://github.com/brbrown25/testcontainers-scala-kafka-utils/commit/d93c0eaedefe00f5ae10a312424bf791435a2650))
+
+
+### Bug Fixes
+
+* **docs:** run docs.yml on pull requests too, build-only ([828faa4](https://github.com/brbrown25/testcontainers-scala-kafka-utils/commit/828faa463dae6a2bc479d1e333f63c41e7024139))
+* **release:** explicitly disable draft mode for release-please's GitHub Releases ([f4a7c0c](https://github.com/brbrown25/testcontainers-scala-kafka-utils/commit/f4a7c0c07831809262c87b45c99f855c30d1aa12))
+* **release:** explicitly disable draft mode for release-please's GitHub Releases ([7ad6793](https://github.com/brbrown25/testcontainers-scala-kafka-utils/commit/7ad6793130317223da5ad959e6a9e8c3db26c1b1))
+
 ## 0.1.0 (2026-12-16)
 
 
