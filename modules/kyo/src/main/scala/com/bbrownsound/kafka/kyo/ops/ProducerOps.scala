@@ -4,10 +4,10 @@ import cats.effect.IO
 import fs2.kafka.KafkaProducer
 import fs2.kafka.ProducerRecord
 import fs2.kafka.Serializer
-import kyo.*
+import kyo._
 
 import com.bbrownsound.kafka.ce.ops.TestContainersKafka
-import com.bbrownsound.kafka.types.*
+import com.bbrownsound.kafka.types._
 
 /**
  * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.ProducerOps]]: every method calls ce's
@@ -15,6 +15,7 @@ import com.bbrownsound.kafka.types.*
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait ProducerOps {
+
   /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishStringMessageToKafka]], lifted into Kyo's effect row via `IO`. */
   def publishStringMessageToKafka(topic: String, message: String)(
     implicit config: C

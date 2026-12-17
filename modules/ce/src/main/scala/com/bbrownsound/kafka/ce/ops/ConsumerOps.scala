@@ -18,6 +18,7 @@ import com.bbrownsound.kafka.types._
 
 /** Forwards to `core`'s own synchronous ops -- no cats-effect runtime is involved here at all. */
 trait UnsafeConsumerOps extends ConsumerOps {
+
   /** Blocking forward to [[com.bbrownsound.kafka.ops.ConsumerOps.consumeFirstStringMessageFrom]]; no `F[_]` involved. */
   def unsafeConsumeFirstStringMessageFrom(
     topic: String,
@@ -156,6 +157,7 @@ trait UnsafeConsumerOps extends ConsumerOps {
 }
 
 trait ConsumerOps {
+
   /** Consume the first String message on `topic`, as an `F[_]` effect that completes once it arrives or `timeout` elapses. */
   def consumeFirstStringMessageFrom[F[_]: Async](
     topic: String,

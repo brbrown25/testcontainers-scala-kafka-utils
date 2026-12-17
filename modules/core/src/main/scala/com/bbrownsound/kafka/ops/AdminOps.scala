@@ -16,6 +16,7 @@ import com.bbrownsound.kafka.types._
  * ops.
  */
 trait AdminOps {
+
   /** Create multiple topics, blocking until the broker confirms they exist. */
   def createCustomTopics(
     topics: List[String],

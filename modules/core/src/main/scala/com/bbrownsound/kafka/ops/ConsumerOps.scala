@@ -20,6 +20,7 @@ import com.bbrownsound.kafka.types._
  * See [[ProducerOps]] for why this exists alongside the `ce` module's `F[_]: Async` ops.
  */
 trait ConsumerOps {
+
   /** Consume the first String message on `topic`, blocking until it arrives or `timeout` elapses. */
   def consumeFirstStringMessageFrom(
     topic: String,

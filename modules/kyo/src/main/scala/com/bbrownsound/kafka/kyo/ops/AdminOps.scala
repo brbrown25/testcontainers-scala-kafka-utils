@@ -2,10 +2,10 @@ package com.bbrownsound.kafka.kyo.ops
 
 import cats.effect.IO
 import fs2.kafka.KafkaAdminClient
-import kyo.*
+import kyo._
 
 import com.bbrownsound.kafka.ce.ops.TestContainersKafka
-import com.bbrownsound.kafka.types.*
+import com.bbrownsound.kafka.types._
 
 /**
  * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.AdminOps]]: every method calls ce's
@@ -13,6 +13,7 @@ import com.bbrownsound.kafka.types.*
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait AdminOps {
+
   /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.createCustomTopics]], lifted into Kyo's effect row via `IO`. */
   def createCustomTopics(
     topics: List[String],

@@ -3,13 +3,13 @@ package com.bbrownsound.kafka.kyo.ops
 import cats.effect.IO
 import fs2.kafka.Deserializer
 import fs2.kafka.KafkaConsumer
-import kyo.*
+import kyo._
 
-import scala.concurrent.duration.FiniteDuration
 import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
 
 import com.bbrownsound.kafka.ce.ops.TestContainersKafka
-import com.bbrownsound.kafka.types.*
+import com.bbrownsound.kafka.types._
 
 /**
  * A direct-style forward of [[com.bbrownsound.kafka.ce.ops.ConsumerOps]]: every method calls ce's
@@ -17,6 +17,7 @@ import com.bbrownsound.kafka.types.*
  * effect row with `kyo-cats`'s `Cats.get` -- no fs2-kafka wiring is duplicated.
  */
 trait ConsumerOps {
+
   /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ConsumerOps.consumeFirstStringMessageFrom]], lifted into Kyo's effect row via `IO`. */
   def consumeFirstStringMessageFrom(
     topic: String,

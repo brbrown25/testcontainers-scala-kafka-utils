@@ -14,6 +14,7 @@ import com.bbrownsound.kafka.types._
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait ProducerOps {
+
   /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.ProducerOps.publishStringMessageToKafka]], lifted into `Task`. */
   def publishStringMessageToKafka(topic: String, message: String)(implicit config: C): Task[Unit] =
     TestContainersKafka.publishStringMessageToKafka[Task](topic, message)

@@ -13,6 +13,7 @@ import com.bbrownsound.kafka.types._
  * so every method here is a one-line forward -- no fs2-kafka wiring is duplicated.
  */
 trait AdminOps {
+
   /** Forwards to ce's [[com.bbrownsound.kafka.ce.ops.AdminOps.createCustomTopics]], lifted into `Task`. */
   def createCustomTopics(
     topics: List[String],

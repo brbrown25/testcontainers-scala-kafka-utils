@@ -12,6 +12,7 @@ import com.bbrownsound.kafka.types._
 
 /** Forwards to `core`'s own synchronous ops -- no cats-effect runtime is involved here at all. */
 trait UnsafeAdminOps extends AdminOps {
+
   /** Blocking forward to [[com.bbrownsound.kafka.ops.AdminOps.createCustomTopics]]; no `F[_]` involved. */
   def unsafeCreateCustomTopics(
     topics: List[String],
@@ -40,6 +41,7 @@ trait UnsafeAdminOps extends AdminOps {
 }
 
 trait AdminOps {
+
   /** Create multiple topics, as an `F[_]` effect that resolves once the broker confirms they exist. */
   def createCustomTopics[F[_]: Async](
     topics: List[String],

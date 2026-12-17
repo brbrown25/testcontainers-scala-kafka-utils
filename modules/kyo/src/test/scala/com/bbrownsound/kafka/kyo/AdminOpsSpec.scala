@@ -3,7 +3,7 @@ package com.bbrownsound.kafka.kyo
 import cats.effect.unsafe.implicits.global
 import com.dimafeng.testcontainers.KafkaContainer
 import com.dimafeng.testcontainers.munit.TestContainerForAll
-import kyo.*
+import kyo._
 
 import java.util.UUID
 

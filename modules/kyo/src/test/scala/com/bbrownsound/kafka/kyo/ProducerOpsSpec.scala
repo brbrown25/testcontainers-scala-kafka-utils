@@ -5,7 +5,7 @@ import com.dimafeng.testcontainers.KafkaContainer
 import com.dimafeng.testcontainers.munit.TestContainerForAll
 import fs2.kafka.ProducerRecord
 import fs2.kafka.ProducerRecords
-import kyo.*
+import kyo._
 
 import java.util.UUID
 
