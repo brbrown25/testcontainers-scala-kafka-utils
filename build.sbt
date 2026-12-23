@@ -1,4 +1,4 @@
-lazy val Scala212 = "2.12.17"
+lazy val Scala212 = "2.12.21"
 lazy val Scala213 = "2.13.18"
 lazy val Scala3   = "3.3.9"
 // kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4 (TASTy is backward- but not
