@@ -10,7 +10,7 @@ object Dependencies {
     val munit             = "1.3.6"
     val munitCatsEffect   = "2.2.1"
     val munitScalaCheck   = "1.3.1" // decoupled from munit's own versioning since munit 1.0 (scalameta/munit#762)
-    val slf4j             = "1.7.35"
+    val slf4j             = "1.7.36"
     val testcontainers    = "0.43.6" // last release before 0.44.0's testcontainers-java v2 jump -- see issue #50
     val collectionsCompat = "2.9.0"
     val zio               = "2.1.27"
