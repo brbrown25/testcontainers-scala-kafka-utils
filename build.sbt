@@ -1,6 +1,6 @@
 lazy val Scala212 = "2.12.17"
 lazy val Scala213 = "2.13.18"
-lazy val Scala3   = "3.3.9"
+lazy val Scala3   = "3.9.0"
 // kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4 (TASTy is backward- but not
 // forward-compatible, so the reader can't be older), and that compiler's bridge needs JDK 17+
 // to even run -- kept separate from Scala3 so it doesn't force every other project's JDK 8/11
@@ -60,7 +60,7 @@ lazy val kyo = (project in file("./modules/kyo"))
     // in crossScalaVersions, or it silently falls back; `set` assigns scalaVersion directly,
     // sidestepping that). That reaches core and ce too (which kyo depends on), so both get
     // rebuilt fresh under 3.8.4 within that isolated invocation; the main build matrix's
-    // separate job runs (Scala3 = 3.3.9) are unaffected.
+    // separate job runs (Scala3 = 3.9.0) are unaffected.
     crossScalaVersions := Seq(KyoScala3),
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
