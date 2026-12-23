@@ -3,7 +3,7 @@ ThisBuild / libraryDependencySchemes ++= Seq(
 )
 
 addSbtPlugin("ch.epfl.scala"      % "sbt-scalafix"    % "0.14.10")
-addSbtPlugin("com.github.sbt"     % "sbt-unidoc"      % "0.5.0")
+addSbtPlugin("com.github.sbt"     % "sbt-unidoc"      % "0.6.1")
 addSbtPlugin("com.typesafe"       % "sbt-mima-plugin" % "1.1.1")
 addSbtPlugin("pl.project13.scala" % "sbt-jmh"         % "0.4.4")
 addSbtPlugin("org.scalameta"      % "sbt-mdoc"        % "2.10.0")
