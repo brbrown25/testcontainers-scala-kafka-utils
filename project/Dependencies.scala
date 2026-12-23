@@ -6,7 +6,7 @@ object Dependencies {
     val catsEffect        = "3.5.4"
     val fs2               = "3.16.0"
     val fs2Kafka          = "3.5.1"
-    val kafkaClients      = "3.7.0"
+    val kafkaClients      = "3.7.2"
     val munit             = "1.3.6"
     val munitCatsEffect   = "2.2.1"
     val munitScalaCheck   = "1.3.1" // decoupled from munit's own versioning since munit 1.0 (scalameta/munit#762)
