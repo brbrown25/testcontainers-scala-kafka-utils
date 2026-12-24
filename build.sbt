@@ -3,8 +3,7 @@ lazy val Scala213 = "2.13.18"
 lazy val Scala3   = "3.9.0"
 // kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4 (TASTy is backward- but not
 // forward-compatible, so the reader can't be older), and that compiler's bridge needs JDK 17+
-// to even run -- kept separate from Scala3 so it doesn't force every other project's JDK 8/11
-// matrix cells to also require JDK 17.
+// to even run -- kept separate from Scala3 so the rest of the build doesn't move to the newer compiler.
 lazy val KyoScala3        = "3.8.4"
 lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 
