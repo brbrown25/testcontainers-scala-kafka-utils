@@ -133,6 +133,9 @@ jobs:
       - name: Check formatting
         run: sbt ++2.13.18 checkAll
 
+      - name: Check binary compatibility
+        run: sbt +mimaReportBinaryIssues
+
   # kyo-core only publishes for Scala 3 and requires JDK 25+ at runtime (its classfiles target
   # class file version 69), so it can't share the main matrix (every other project only needs
   # JDK 11/17) -- it gets its own job, on its own JDK.
@@ -165,6 +168,9 @@ jobs:
       # directly, compiling core/ce fresh under 3.8.4 without needing it listed there.
       - name: Check formatting
         run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/scalafmtCheckAll
+
+      - name: Check binary compatibility
+        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/mimaReportBinaryIssues
 
       - name: Build project
         run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' coverage kyo/test kyo/coverageAggregate
