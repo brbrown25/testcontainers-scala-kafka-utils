@@ -1,10 +1,10 @@
 lazy val Scala212 = "2.12.21"
 lazy val Scala213 = "2.13.18"
 lazy val Scala3   = "3.9.0"
-// kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4 (TASTy is backward- but not
-// forward-compatible, so the reader can't be older), and that compiler's bridge needs JDK 17+
-// to even run -- kept separate from Scala3 so the rest of the build doesn't move to the newer compiler.
-lazy val KyoScala3        = "3.8.4"
+// kyo-core/kyo-cats 1.0.0-RC5 were compiled with 3.8.4, so kyo needs a compiler at least that new
+// (TASTy is backward- but not forward-compatible). It must also match Scala3: `+kyo/publish` only
+// cross-builds core/ce at versions listed in their own crossScalaVersions.
+lazy val KyoScala3        = Scala3
 lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 
 ThisBuild / organization := "com.bbrownsound"
@@ -64,13 +64,9 @@ lazy val kyo = (project in file("./modules/kyo"))
     mimaSettings,
     name := "testcontainers-scala-kafka-utils-kyo",
     (publish / skip) := false,
-    // kyo-core only publishes for Scala 3, and specifically needs KyoScala3 (see its
-    // definition above) -- the "kyo" CI job reaches it via `sbt 'set ThisBuild / scalaVersion
-    // := "3.8.4"' kyo/...`, not `++3.8.4` (sbt's cross-build command needs the version listed
-    // in crossScalaVersions, or it silently falls back; `set` assigns scalaVersion directly,
-    // sidestepping that). That reaches core and ce too (which kyo depends on), so both get
-    // rebuilt fresh under 3.8.4 within that isolated invocation; the main build matrix's
-    // separate job runs (Scala3 = 3.9.0) are unaffected.
+    // kyo-core only publishes for Scala 3. CI reaches this project with
+    // `sbt 'set ThisBuild / scalaVersion := "3.9.0"' kyo/...`, which puts core and ce on the same
+    // version.
     crossScalaVersions := Seq(KyoScala3),
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
@@ -93,7 +89,7 @@ lazy val docs = (project in file("modules/docs"))
   )
 
 // kyo's own getting-started page, isolated the same way its CI test/publish jobs already are --
-// `set ThisBuild / scalaVersion := "3.8.4"` before `docsKyo/mdoc`, not `++3.8.4` (see kyo's own
+// `set ThisBuild / scalaVersion := "3.9.0"` before `docsKyo/mdoc`, not `++3.9.0` (see kyo's own
 // settings above for why). Output lands under website/docs/kyo so it's still reachable from the
 // main docs site's navigation.
 lazy val docsKyo = (project in file("modules/docs-kyo"))
@@ -118,7 +114,7 @@ lazy val root = project
     coverageScalacPluginVersion := "2.5.2", // see core's settings above
     // Single aggregated Scaladoc tree for core/ce/zio -- kyo can't join this (see docsKyo's own
     // comment above): `sbt unidoc` runs at the default scalaVersion, which kyo doesn't cross-build
-    // against. kyo gets its own `sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/doc` instead,
+    // against. kyo gets its own `sbt 'set ThisBuild / scalaVersion := "3.9.0"' kyo/doc` instead,
     // published alongside this one but as a separate tree (see docs.yml).
     ScalaUnidoc / unidoc / unidocProjectFilter := inProjects(core, ce, zio)
   )
