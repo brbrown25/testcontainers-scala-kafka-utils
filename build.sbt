@@ -22,8 +22,8 @@ lazy val core = (project in file("./modules/core"))
     coverageFailOnMinimum := true,
     // sbt-scoverage's own default and its hardcoded per-version fallback table don't cover our
     // exact Scala212/Scala213 patch releases, so no scalac-scoverage-plugin build exists for
-    // either at that default. 2.5.0 is the newest release confirmed published for both.
-    coverageScalacPluginVersion := "2.5.0",
+    // either at that default. 2.5.2 is published for both (2.5.0 has no 2.12.21 build).
+    coverageScalacPluginVersion := "2.5.2",
     libraryDependencies ++= (Dependencies.coreDeps ++ Dependencies.testDeps)
   )
 
@@ -34,7 +34,7 @@ lazy val ce = (project in file("./modules/ce"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
-    coverageScalacPluginVersion := "2.5.0", // see core's settings above
+    coverageScalacPluginVersion := "2.5.2", // see core's settings above
     libraryDependencies ++= (Dependencies.ceDeps ++ Dependencies.testDeps)
   )
 
@@ -45,7 +45,7 @@ lazy val zio = (project in file("./modules/zio"))
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
     coverageFailOnMinimum := true,
-    coverageScalacPluginVersion := "2.5.0", // see core's settings above
+    coverageScalacPluginVersion := "2.5.2", // see core's settings above
     libraryDependencies ++= (Dependencies.zioDeps ++ Dependencies.testDeps)
   )
 
@@ -104,7 +104,7 @@ lazy val root = project
   .settings(
     name := "testcontainers-scala-kafka-utils",
     (publish / skip) := true,
-    coverageScalacPluginVersion := "2.5.0", // see core's settings above
+    coverageScalacPluginVersion := "2.5.2", // see core's settings above
     // Single aggregated Scaladoc tree for core/ce/zio -- kyo can't join this (see docsKyo's own
     // comment above): `sbt unidoc` runs at the default scalaVersion, which kyo doesn't cross-build
     // against. kyo gets its own `sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/doc` instead,
