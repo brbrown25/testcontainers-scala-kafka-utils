@@ -161,19 +161,15 @@ jobs:
 
       # scalafix's ExplicitResultTypes/RemoveUnused/OrganizeImports.removeUnused rules are
       # Scala-2-only (see the "formatting" job's comment above) -- scalafmt alone is checked here.
-      # `set ThisBuild / scalaVersion` (not `++3.8.4`) because `++` falls back to a project's
-      # listed crossScalaVersions when the requested version isn't in it, and core/ce's own
-      # crossScalaVersions deliberately don't include 3.8.4 (it would leak into ci-release's
-      # own cross-publish and collide with kyo's Maven coordinate) -- `set` assigns scalaVersion
-      # directly, compiling core/ce fresh under 3.8.4 without needing it listed there.
+      # `set ThisBuild / scalaVersion` puts kyo and its dependencies (core/ce) on Scala 3.
       - name: Check formatting
-        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/scalafmtCheckAll
+        run: sbt 'set ThisBuild / scalaVersion := "3.9.0"' kyo/scalafmtCheckAll
 
       - name: Check binary compatibility
-        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/mimaReportBinaryIssues
+        run: sbt 'set ThisBuild / scalaVersion := "3.9.0"' kyo/mimaReportBinaryIssues
 
       - name: Build project
-        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' coverage kyo/test kyo/coverageAggregate
+        run: sbt 'set ThisBuild / scalaVersion := "3.9.0"' coverage kyo/test kyo/coverageAggregate
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7

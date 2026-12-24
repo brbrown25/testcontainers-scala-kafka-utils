@@ -1,7 +1,7 @@
 name: Docs
 
 # Builds the mdoc getting-started pages (core/ce/zio under the default Scala version, kyo
-# separately under 3.8.4 -- see build.sbt's docsKyo project comment) plus the aggregated
+# separately under 3.9.0 -- see build.sbt's docsKyo project comment) plus the aggregated
 # Scaladoc API reference (unidoc for core/ce/zio, kyo's own `doc` separately, same reason),
 # assembles them into one site, and publishes to GitHub Pages via Jekyll (so plain markdown
 # renders as HTML without pulling in a Node/Docusaurus toolchain).
@@ -60,7 +60,7 @@ jobs:
         run: sbt docs/mdoc unidoc
 
       - name: Build kyo's docs + API reference (isolated Scala version, see build.sbt)
-        run: sbt 'set ThisBuild / scalaVersion := "3.8.4"' docsKyo/mdoc kyo/doc
+        run: sbt 'set ThisBuild / scalaVersion := "3.9.0"' docsKyo/mdoc kyo/doc
 
       - name: Assemble the site
         run: |
@@ -68,7 +68,7 @@ jobs:
           cp docs/_config.yml site-src/
           cp -r website/docs/. site-src/
           cp -r target/scala-2.13/unidoc/. site-src/api/
-          cp -r modules/kyo/target/scala-3.8.4/api/. site-src/api/kyo/
+          cp -r modules/kyo/target/scala-3.9.0/api/. site-src/api/kyo/
 
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1
