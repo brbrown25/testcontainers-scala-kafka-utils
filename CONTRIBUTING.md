@@ -6,12 +6,12 @@ be enough on its own to get you from a clean checkout to a passing local build a
 ## Prerequisites
 
 - **A JDK.** Which one depends on what you're building/testing:
-  - `core` and `ce` build and test fine under JDK 11 or 17.
+  - `core` and `ce` build and test fine under JDK 11 or 17 on Scala 2; Scala 3 needs JDK 17+.
   - `zio` needs **JDK 17+** -- some of zio's own classfiles are compiled at a newer bytecode
     target (class file version 61) and fail to load (`UnsupportedClassVersionError`) on JDK 11.
   - `kyo` needs **JDK 25+** -- kyo-core's classfiles target class file version 69, newer than
     JDK 17 (or even JDK 21) can load. kyo also only cross-builds against Scala 3.8.4 (see
-    "Testing kyo" below), not the `3.3.9` used by the rest of the build.
+    "Testing kyo" below), not the `3.9.0` used by the rest of the build.
   - If you only have one JDK installed, make it JDK 25 -- it can run everything above; JDK 17
     cannot run kyo's tests.
 - **Docker, running locally.** The test suites spin up real containers via testcontainers-scala
@@ -47,7 +47,7 @@ sbt zio/test
 ```
 
 `kyo` is special-cased: kyo-core only publishes for Scala 3, and specifically for 3.8.4 (not
-the 3.3.9 the rest of the build cross-builds against) -- `3.8.4` isn't listed in `core`/`ce`'s
+the 3.9.0 the rest of the build cross-builds against) -- `3.8.4` isn't listed in `core`/`ce`'s
 `crossScalaVersions` on purpose, so that it doesn't leak into their own cross-publish and collide
 with kyo's Maven coordinate. Reach it with an explicit `set`, not `++`, since `++` silently falls
 back to a project's listed `crossScalaVersions` when the requested version isn't one of them:
@@ -57,7 +57,7 @@ sbt 'set ThisBuild / scalaVersion := "3.8.4"' kyo/test
 ```
 
 That `set` reassigns `scalaVersion` directly, which also rebuilds `core` and `ce` fresh under
-3.8.4 within that one invocation (kyo depends on both) -- the main build's separate 3.3.9 job is
+3.8.4 within that one invocation (kyo depends on both) -- the main build's separate 3.9.0 job is
 unaffected.
 
 ### Formatting and lint checks
