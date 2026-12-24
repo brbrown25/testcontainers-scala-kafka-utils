@@ -10,11 +10,19 @@ lazy val allCrossVersions = Seq(Scala212, Scala213, Scala3)
 ThisBuild / organization := "com.bbrownsound"
 ThisBuild / scalaVersion := Scala213
 ThisBuild / crossScalaVersions := allCrossVersions
+ThisBuild / versionScheme := Some("early-semver")
+
+// The release each published module is checked against for binary compatibility. Bump after
+// every release.
+lazy val mimaSettings = Seq(
+  mimaPreviousArtifacts := Set(organization.value %% moduleName.value % "0.1.0")
+)
 
 Global / onChangedBuildSource := ReloadOnSourceChanges
 
 lazy val core = (project in file("./modules/core"))
   .settings(
+    mimaSettings,
     name := "testcontainers-scala-kafka-utils-core",
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
@@ -29,6 +37,7 @@ lazy val core = (project in file("./modules/core"))
 lazy val ce = (project in file("./modules/ce"))
   .dependsOn(core)
   .settings(
+    mimaSettings,
     name := "testcontainers-scala-kafka-utils-ce",
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
@@ -40,6 +49,7 @@ lazy val ce = (project in file("./modules/ce"))
 lazy val zio = (project in file("./modules/zio"))
   .dependsOn(core, ce)
   .settings(
+    mimaSettings,
     name := "testcontainers-scala-kafka-utils-zio",
     (publish / skip) := false,
     coverageMinimumStmtTotal := 80,
@@ -51,6 +61,7 @@ lazy val zio = (project in file("./modules/zio"))
 lazy val kyo = (project in file("./modules/kyo"))
   .dependsOn(core, ce)
   .settings(
+    mimaSettings,
     name := "testcontainers-scala-kafka-utils-kyo",
     (publish / skip) := false,
     // kyo-core only publishes for Scala 3, and specifically needs KyoScala3 (see its
@@ -103,6 +114,7 @@ lazy val root = project
   .settings(
     name := "testcontainers-scala-kafka-utils",
     (publish / skip) := true,
+    mimaFailOnNoPrevious := false, // nothing published from root
     coverageScalacPluginVersion := "2.5.2", // see core's settings above
     // Single aggregated Scaladoc tree for core/ce/zio -- kyo can't join this (see docsKyo's own
     // comment above): `sbt unidoc` runs at the default scalaVersion, which kyo doesn't cross-build
