@@ -1,9 +1,11 @@
 name: Auto-merge Scala Steward
 
 # Scala Steward's patch/minor updates auto-merge once required checks pass, so routine
-# dependency bumps don't wait on a person. Major bumps, and anything touching
-# project/plugins.sbt or .github/workflows/ (sbt plugins / GitHub Actions pins -- these run
-# with the ci-release job's Sonatype and signing secrets, see #3), stay on manual review.
+# dependency bumps don't wait on a person (similar to Mergify). Manual review is left for:
+#   - anything touching a file other than build.sbt or project/Dependencies.scala (sbt plugins,
+#     the sbt version, resolvers and workflows run with the publishing secrets, see #3)
+#   - major bumps, and minor bumps of the Scala compiler/library or of a 0.x dependency, which
+#     can break compatibility
 #
 # pull_request_target, not pull_request: Scala Steward's PRs come from scala-steward/<repo>, a
 # fork, and pull_request_target always runs the base branch's copy of this workflow with
@@ -30,31 +32,34 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       TITLE: ${{ github.event.pull_request.title }}
     steps:
-      - name: Skip sbt-plugin / GitHub Actions bumps (release secrets, manual review)
+      - name: Only auto-merge changes to library dependency files
         id: files
         run: |
-          if gh pr diff "$PR" --name-only --repo "$GITHUB_REPOSITORY" \
-            | grep -qE '^(project/plugins\.sbt|\.github/workflows/)'; then
-            echo "Touches a release-secret-bearing path; leaving for manual review."
+          files=$(gh pr diff "$PR" --name-only --repo "$GITHUB_REPOSITORY")
+          if grep -qvxE 'build\.sbt|project/Dependencies\.scala' <<< "$files"; then
+            echo "Touches a file outside the allowed list; leaving for manual review."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Skip major version bumps
+      - name: Skip breaking version bumps
         id: semver
         run: |
-          if [[ "$TITLE" =~ from\ v?([0-9]+)[^[:space:]]*\ to\ v?([0-9]+) ]]; then
-            if [[ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[2]}" ]]; then
-              echo "Leading version number changed (major bump); leaving for manual review."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "skip=false" >> "$GITHUB_OUTPUT"
+          skip=true
+          if [[ "$TITLE" =~ ^Upgrade\ ([^[:space:]]+)\ from\ v?([0-9]+)\.([0-9]+)[^[:space:]]*\ to\ v?([0-9]+)\.([0-9]+) ]]; then
+            name=${BASH_REMATCH[1]}
+            old_major=${BASH_REMATCH[2]} old_minor=${BASH_REMATCH[3]}
+            new_major=${BASH_REMATCH[4]} new_minor=${BASH_REMATCH[5]}
+            if [[ "$old_major" == "$new_major" ]]; then
+              if [[ "$old_minor" == "$new_minor" ]]; then
+                skip=false
+              elif [[ "$old_major" != "0" && ! "$name" =~ ^scala3?-(library|compiler) ]]; then
+                skip=false
+              fi
             fi
-          else
-            echo "Title didn't match the expected 'Upgrade x from A to B' pattern; leaving for manual review."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
       - name: Approve and enable auto-merge
         if: steps.files.outputs.skip == 'false' && steps.semver.outputs.skip == 'false'
