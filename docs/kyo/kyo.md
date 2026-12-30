@@ -8,9 +8,11 @@ nav_order: 5
 
 `kyo` wraps `ce`'s ops at [Kyo](https://getkyo.io/)'s direct style (via `kyo-core`/`kyo-cats`), for Kyo-based test suites. It's Scala 3 only, and needs Scala 3.8.4 or newer -- kyo-core's own classfiles require it.
 
+<!-- x-release-please-start-version -->
 ```scala
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-kyo" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-kyo" % "0.1.1" % Test
 ```
+<!-- x-release-please-end-version -->
 
 Produce a message, then consume it back, against a real `KafkaContainer`:
 

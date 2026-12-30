@@ -16,19 +16,21 @@ Kafka test helpers for [testcontainers-scala](https://github.com/testcontainers/
 
 Pick the module that matches how you already work. All four publish for Scala 2.12, 2.13, and 3 (kyo is 3-only, since kyo-core itself is).
 
+<!-- x-release-please-start-version -->
 ```scala
 // core: plain, synchronous, no effect system required
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-core" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-core" % "0.1.1" % Test
 
 // ce: cats-effect / fs2-kafka, F[_]: Async
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-ce" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-ce" % "0.1.1" % Test
 
 // zio
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-zio" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-zio" % "0.1.1" % Test
 
 // kyo (Scala 3 only)
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-kyo" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-kyo" % "0.1.1" % Test
 ```
+<!-- x-release-please-end-version -->
 
 (See the badges above for the current version -- `0.1.0` is this project's first stable release.)
 
