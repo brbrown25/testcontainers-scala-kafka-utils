@@ -8,9 +8,11 @@ nav_order: 4
 
 `zio` wraps `ce`'s ops at ZIO's `Task` (via [zio-interop-cats](https://github.com/zio/interop-cats)), for ZIO-based test suites.
 
+<!-- x-release-please-start-version -->
 ```scala
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-zio" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-zio" % "0.1.1" % Test
 ```
+<!-- x-release-please-end-version -->
 
 Produce a message, then consume it back, against a real `KafkaContainer`:
 

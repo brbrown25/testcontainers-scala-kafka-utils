@@ -8,9 +8,11 @@ nav_order: 2
 
 `core` is synchronous and built directly on the raw Java Kafka client -- no fs2, no cats-effect, no ZIO, no Kyo. Reach for this if your tests don't already run in an effect system.
 
+<!-- x-release-please-start-version -->
 ```scala
-libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-core" % "0.1.0" % Test
+libraryDependencies += "com.bbrownsound" %% "testcontainers-scala-kafka-utils-core" % "0.1.1" % Test
 ```
+<!-- x-release-please-end-version -->
 
 Produce a message, then consume it back, against a real `KafkaContainer`:
 
