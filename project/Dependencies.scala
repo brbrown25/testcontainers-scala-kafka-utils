@@ -3,7 +3,7 @@ import sbt._
 object Dependencies {
   object Versions {
     val cats              = "2.9.0"
-    val catsEffect        = "3.5.4"
+    val catsEffect        = "3.5.7"
     val fs2               = "3.16.0"
     val fs2Kafka          = "3.5.1"
     val kafkaClients      = "3.9.2"
